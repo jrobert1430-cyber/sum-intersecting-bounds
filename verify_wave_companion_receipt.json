@@ -1,0 +1,25 @@
+{
+  "artifact": "sum-intersecting-bounds",
+  "doi_candidate": "DOI-79",
+  "all_passed": true,
+  "results": {
+    "fourier_decoupling_and_sharp_c34": {
+      "status": "PASS",
+      "elapsed_sec": 0.111,
+      "r_star": "148/229",
+      "m_star": "-310/687",
+      "W1_decoupling_threshold": "480/997",
+      "z3_QF_NRA_c_3_4": "unsat",
+      "z3_QF_NRA_c_0_76": "sat",
+      "z3_c_0_76_counterexample": {
+        "u": "1/8",
+        "v": "1/16"
+      },
+      "bound_at_310_997": {
+        "ours_c34": 0.61517,
+        "parseval": 0.68907,
+        "chang": 0.72645
+      }
+    }
+  }
+}

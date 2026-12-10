@@ -43,3 +43,19 @@ Both commands exit with code `0` (`~9.2s` Lean compile, `0` warnings, `5/5` Pyth
 ## License
 
 MIT License — see [LICENSE](LICENSE).
+
+
+---
+
+## Companion Theorem: Exact `480/997` Level-1 Fourier Decoupling Threshold & Sharp $c = 3/4$ Algebraic Inequality
+
+Self-contained verification in [`verify_wave_companion.py`](verify_wave_companion.py) (`verify_wave_companion_receipt.json`):
+
+1. **Exact Cell-LP Saddle & `480/997` Decoupling Threshold:** Colliding the $k = 4$ cell-LP vertex $p = (10, 160, 0, 32, 5)/207$ with $m_1(r) = -\frac{2}{3} + \frac{r}{3}$ pins the exact saddle $r^* = 148/229$, $m^* = -310/687$, proving that any strict improvement over $|\mathcal{F}| \le \frac{310}{997} 2^n$ requires normalized Level-1 Fourier weight $W_1(\mathcal{F}) < \frac{480}{997}$.
+2. **Z3 `QF_NRA`-Proved Sharp $c = 3/4$ Level-1 Fourier Inequality:** For every Boolean function $f: \{0,1\}^n \to \{0,1\}$ of density $\mu = \mathbb{E}[f]$, 1-state Minkowski Bellman induction certified globally in Z3 `QF_NRA` (`unsat` at $c = 3/4$, `sat` counterexample at $c = 0.76$) proves the sharp algebraic inequality
+   $$\sum_{|S|=1} \hat f(S)^2 \;\le\; \mu(1 - \mu)\!\left(1 - \frac{3}{4}(1 - 2\mu)^2\right).$$
+   At $\mu = 310/997$, the normalized bound `0.61517` strictly beats both Parseval (`0.68907`) and Chang (`0.72645`), while remaining above `480/997` (`0.48144`), explaining why 1-state Bellman induction alone cannot cross the `480/997` threshold.
+
+```bash
+python3 verify_wave_companion.py
+```

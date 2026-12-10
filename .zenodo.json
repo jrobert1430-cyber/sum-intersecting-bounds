@@ -1,0 +1,21 @@
+{
+  "title": "Improved Upper Bound |F| <= (310/997) * 2^n on Sum-Intersecting Families (arXiv:2304.14167), Exact 480/997 Level-1 Fourier Decoupling Threshold, and Z3-Certified Sharp c=3/4 Inequality",
+  "upload_type": "software",
+  "description": "Standalone Init-only Lean 4.36.0 proof establishing |F| <= (310/997) * 2^n for sum-intersecting families (strictly improving Berger-Mani arXiv:2304.14167), paired with a self-contained SymPy and Z3 QF_NRA companion verifier (verify_wave_companion.py -> verify_wave_companion_receipt.json) certifying the exact 480/997 Level-1 Fourier decoupling threshold and the sharp c = 3/4 algebraic Level-1 Fourier inequality beating Parseval and Chang.",
+  "creators": [
+    {
+      "name": "Roberts, Josh",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0005-6232-3934"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "sum-intersecting families",
+    "extremal combinatorics",
+    "Walsh-Hadamard transform",
+    "Level-1 Fourier inequality",
+    "Lean 4",
+    "Z3 QF_NRA"
+  ]
+}

@@ -1,11 +1,13 @@
 cff-version: 1.2.0
-title: "Improved Upper Bound |F| <= (310/997) * 2^n on Sum-Intersecting Families (arXiv:2304.14167)"
-message: "If you use this formal proof or verification artifact, please cite it as below."
+title: "Improved Upper Bound |F| <= (310/997) * 2^n on Sum-Intersecting Families (arXiv:2304.14167), Exact 480/997 Level-1 Fourier Decoupling Threshold, and Z3-Certified Sharp c=3/4 Inequality"
+message: "If you use this formal proof or companion verifier, please cite it as below."
 type: software
+version: "2.0.0"
 authors:
-  - family-names: "Robert"
-    given-names: "J."
-    alias: "jrobert1430-cyber"
+  - given-names: "Josh"
+    family-names: "Roberts"
+    orcid: "https://orcid.org/0009-0005-6232-3934"
+    affiliation: "Independent Researcher"
 date-released: "2026-12-10"
 license: MIT
 keywords:
@@ -13,7 +15,12 @@ keywords:
   - extremal combinatorics
   - sum-free sets
   - Walsh-Hadamard transform
-  - Bohr sets
-  - Shakan formula
-  - lean 4
-  - formal verification
+  - Level-1 Fourier inequality
+  - Lean 4
+  - Z3 QF_NRA
+abstract: >-
+  Standalone Init-only Lean 4.36.0 proof improving Berger-Mani's upper bound on
+  sum-intersecting families to |F| <= (310/997) * 2^n (arXiv:2304.14167), paired
+  with a self-contained SymPy and Z3 QF_NRA companion proving the exact cell-LP
+  saddle r* = 148/229 and W_1(F) < 480/997 decoupling threshold, plus the sharp
+  (c = 3/4 maximal) algebraic Level-1 Fourier inequality beating Parseval and Chang.
