@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Improved Upper Bound |F| <= (310/997) * 2^n on Sum-Intersecting Families (arXiv:2304.14167)"
+message: "If you use this formal proof or verification artifact, please cite it as below."
+type: software
+authors:
+  - family-names: "Robert"
+    given-names: "J."
+    alias: "jrobert1430-cyber"
+date-released: "2026-12-10"
+license: MIT
+keywords:
+  - sum-intersecting families
+  - extremal combinatorics
+  - sum-free sets
+  - Walsh-Hadamard transform
+  - Bohr sets
+  - Shakan formula
+  - lean 4
+  - formal verification

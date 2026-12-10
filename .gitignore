@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.olean
+*.ilean
+*.trace
+.lake/
+*.txt
+probe_lp
+probe_lp.c
+probe_mix
+probe_mix.c
+kill_mix5
+kill_mix5.c
+test_mix_adv
+test_mix_adv.c
