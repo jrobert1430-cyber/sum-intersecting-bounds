@@ -1,0 +1,990 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\setlength{\bibsep}{2pt plus 1pt}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=teal!65!black,urlcolor=blue!55!black]{hyperref}
+\def\UrlBreaks{\do\/\do-\do\_}
+
+\hypersetup{
+  pdftitle={An Improved Upper Bound on Sum-Intersecting Families of Positive Integers},
+  pdfauthor={Josh Roberts}
+}
+
+\numberwithin{equation}{section}
+\emergencystretch=1.5em
+
+\newcommand{\code}[1]{{\normalfont\ttfamily\small\def\_{\textunderscore\penalty100\hskip0pt\relax}#1}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\title{\Large\textbf{An Improved Upper Bound on Sum-Intersecting Families\\of Positive Integers}}
+
+\author{Josh Roberts\thanks{Independent Researcher. ORCID: \href{https://orcid.org/0009-0005-6232-3934}{0009-0005-6232-3934}. See the Reproducibility and AI-Assistance Disclosure section at the end of the paper.}}
+
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A family $\F \subseteq 2^{\{1,\dots,n\}}$ is called \emph{sum-intersecting} if for every $A, B \in \F$, the intersection $A \cap B$ contains integers $x, y, z$ (not necessarily distinct) satisfying $x + y = z$. Berger and Mani (\emph{European J.~Combin.}\ \textbf{120}, 2024, 103963) conjectured that every sum-intersecting family satisfies $|\F| \le \frac{1}{4}\cdot 2^n$ (which is attained for all $n \ge 2$ by the $\{1,2\}$-star) and proved the upper bound $|\F| \le \frac{8}{25}\cdot 2^n = 0.32\cdot 2^n$. We improve this bound to
+\[
+|\F| \;\le\; \frac{310}{997}\cdot 2^n \;\approx\; 0.310933\cdot 2^n
+\]
+for every integer $n \ge 0$, gaining $\frac{226}{24925}\cdot 2^n \approx 0.009067\cdot 2^n$ over Berger and Mani's bound.
+
+Our proof is completely finite and elementary, replacing continuous torus measure and Dedekind sums with an exact uniform distribution of sum-free subsets on $\Z/Q\Z$ ($Q = 3\cdot n!$), discrete Bohr cell-cover inequalities proved by a half-torus involution and modular translation injection, an elementary bijection proof of Shakan's pairwise intersection identity, a signed two-term Walsh--Fourier dual weight $M(S) = (-1)^{|S|}(687 N_0(S) - 444 N_1(S)) \ge -310 Q$ verified across all seven cardinality regimes ($k = 0,1,2,3,4$, odd $k \ge 5$ via $5$-subset triple averaging and ratio-$4$/ratio-$7$ multiplier chains, and even $k \ge 6$), and coordinate-flip involution vanishing combined with Parseval's identity. The entire theorem is end-to-end kernel-verified in standalone, zero-Mathlib Lean~4.36.0 using only standard axioms. In a concluding remark, we analyze the exact $\frac{480}{997}$ level-$1$ Fourier saddle barrier of the one-parameter $(N_0, N_1)$ cell-LP relaxation and give a short elementary algebraic proof of the sharp $c = 3/4$ one-state Minkowski Bellman inequality.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05D05, 11B75, 11B30, 68V20.\\
+\textbf{Keywords:} sum-intersecting families; extremal set theory; sum-free sets; Walsh--Fourier analysis; Bohr sets; Lean~4 formal verification.
+
+\section{Introduction and Main Results}
+\label{sec:intro}
+
+Extremal set theory studies the maximum cardinality of a family $\F \subseteq 2^{[n]}$ (where $[n] := \{1, \dots, n\}$ and $[0] := \emptyset$) whose pairwise intersections $A \cap B$ are forced to carry prescribed combinatorial structure. Classical milestones include the Erd\H{o}s--Ko--Rado theorem for uniform intersecting families~\cite{erdos1961intersection}, Kleitman's bound $|\F| \le 2^{n-1}$ for non-uniform intersecting families~\cite{kleitman1966families}, Frankl and F\"uredi's theorems on forbidden intersections~\cite{frankl1985forbidding}, and the Simonovits--S\'os conjecture on triangle-intersecting families of graphs~\cite{simonovits1976intersection,chung1986intersection}, which was resolved via discrete Fourier analysis by Ellis, Filmus, and Friedgut~\cite{ellis2012triangle}.
+
+Berger and Mani~\cite{berger2024sum} introduced an arithmetic analogue of triangle-intersecting families in which the forced substructure in every pairwise intersection is a Schur triple $x + y = z$.
+
+\begin{definition}[Sum-Intersecting Family; Berger--Mani~\cite{berger2024sum}, Definition~1.1]
+\label{def:sum_intersecting}
+Let $n \ge 0$ be an integer. A family $\F \subseteq 2^{[n]}$ is \emph{sum-intersecting} if for every $A, B \in \F$ (including $A = B$), their intersection $A \cap B$ contains a sum; that is, there exist $x, y, z \in A \cap B$ (not necessarily distinct, so $x = y$ is permitted) such that $x + y = z$.
+\end{definition}
+
+Note that because $x, y \in [n]$ are positive integers, any triple with $x + y = z$ automatically satisfies $z > \max(x, y)$; allowing $x = y$ means that a pair $\{x, 2x\} \subseteq A \cap B$ already forms a sum $x + x = 2x$. Requiring the condition for diagonal pairs $A = B$ ensures that every member $A \in \F$ contains a sum (otherwise $\F = \{\emptyset\}$ would be vacuously sum-intersecting at $n = 0, 1$).
+
+For every $n \ge 2$, the $\{1, 2\}$-star
+\[
+\F_{\{1,2\}} \;:=\; \{A \subseteq [n] : \{1, 2\} \subseteq A\}
+\]
+is sum-intersecting (since $1 + 1 = 2 \in A \cap B$ for all $A, B \in \F_{\{1,2\}}$) and has cardinality $\frac{1}{4}\cdot 2^n$. Berger and Mani~\cite{berger2024sum} proposed the following conjecture and established the first nontrivial upper bound strictly below $\frac{1}{2}\cdot 2^n$.
+
+\begin{conjecture}[Berger--Mani~\cite{berger2024sum}, Conjecture~1.2]
+\label{conj:bm}
+Every sum-intersecting family $\F \subseteq 2^{[n]}$ satisfies $|\F| \le \frac{1}{4}\cdot 2^n$.
+\end{conjecture}
+
+Using a Fourier-analytic Hoffman-type bound driven by a random sum-free subset $S^\alpha = \{x \in [n] : \{\alpha x\} \in [1/3, 2/3)\}$ (going back to Erd\H{o}s~\cite{erdos1965extremal}, Bourgain~\cite{bourgain1997estimates}, Eberhard, Green, and Manners~\cite{eberhard2014sets}, and Shakan~\cite{shakan2022largest}), Berger and Mani~\cite[Theorem~1.3]{berger2024sum} proved that every sum-intersecting family $\F \subseteq 2^{[n]}$ satisfies $|\F| \le \frac{8}{25}\cdot 2^n = 0.32\cdot 2^n$. Our main theorem strictly improves this upper bound for all $n \ge 0$.
+
+\begin{theorem}[Improved Upper Bound on Sum-Intersecting Families]
+\label{thm:main}
+For every integer $n \ge 0$ and every sum-intersecting family $\F \subseteq 2^{[n]}$,
+\begin{equation}
+\label{eq:main_bound}
+997\,|\F| \;\le\; 310 \cdot 2^n, \qquad\text{equivalently}\qquad |\F| \;\le\; \frac{310}{997}\cdot 2^n \;\approx\; 0.3109328\cdot 2^n.
+\end{equation}
+In particular, since $\frac{8}{25} - \frac{310}{997} = \frac{226}{24925} \approx 0.0090672 > 0$ (equivalently $25 \cdot 310 = 7750 < 7976 = 8 \cdot 997$), every nonempty sum-intersecting family satisfies the strict inequality $25\,|\F| < 8 \cdot 2^n$.
+\end{theorem}
+
+Theorem~\ref{thm:main} holds uniformly for all integers $n \ge 0$, including the degenerate cases $n = 0$ and $n = 1$ where no subset of $[n]$ contains a sum and hence $|\F| = 0$. To ground the asymptotic picture against exact finite instances, Table~\ref{tab:small_n} records the exact maximum cardinality of a sum-intersecting family for $0 \le n \le 6$, obtained by exact branch-and-bound maximum clique computation on the compatibility graph $G_n = (V_n, E_n)$, where $V_n = \{A \subseteq [n] : A \text{ contains } x + y = z\}$ and $\{A, B\} \in E_n \iff A \cap B \in V_n$. For all $2 \le n \le 6$, the exact optimum matches the $\{1, 2\}$-star density $\frac{1}{4}\cdot 2^n$ of Conjecture~\ref{conj:bm}. Table~\ref{tab:small_n} also includes the strict-summand variant ($x \ne y$ required in $x + y = z$), whose maximum drops to the $\{1, 2, 3\}$-star size $\frac{1}{8}\cdot 2^n$ for $n = 3, 4, 5$, illustrating why allowing $x = y$ in Definition~\ref{def:sum_intersecting} is essential to the $\frac{1}{4}\cdot 2^n$ lower bound.
+
+\begin{table}[t]
+\centering
+\caption{Exact maximum cardinalities of sum-intersecting families $\F \subseteq 2^{[n]}$ for $0 \le n \le 6$ via exact maximum clique search on the compatibility graph $G_n = (V_n, E_n)$, compared with the $\{1,2\}$-star, Theorem~\ref{thm:main} ($\frac{310}{997}\cdot 2^n$), Berger--Mani~\cite{berger2024sum} ($\frac{8}{25}\cdot 2^n$), and the strict $x \ne y$ variant ($n \le 5$).}
+\label{tab:small_n}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$n$ & $2^n$ & $|V_n|$ & $\max |\F|$ & $\max |\F|/2^n$ & $\{1,2\}$-star & $\frac{310}{997}\cdot 2^n$ & $\frac{8}{25}\cdot 2^n$ & Strict $x \ne y$ \\
+\midrule
+$0$ & $1$  & $0$  & $0$  & $0.0000$ & $0$  & $0.3109$  & $0.3200$  & $0$ ($0.0000$) \\
+$1$ & $2$  & $0$  & $0$  & $0.0000$ & $0$  & $0.6219$  & $0.6400$  & $0$ ($0.0000$) \\
+$2$ & $4$  & $1$  & $1$  & $0.2500$ & $1$  & $1.2437$  & $1.2800$  & $0$ ($0.0000$) \\
+$3$ & $8$  & $2$  & $2$  & $0.2500$ & $2$  & $2.4875$  & $2.5600$  & $1$ ($0.1250$) \\
+$4$ & $16$ & $7$  & $4$  & $0.2500$ & $4$  & $4.9749$  & $5.1200$  & $2$ ($0.1250$) \\
+$5$ & $32$ & $16$ & $8$  & $0.2500$ & $8$  & $9.9498$  & $10.2400$ & $4$ ($0.1250$) \\
+$6$ & $64$ & $40$ & $16$ & $0.2500$ & $16$ & $19.8997$ & $20.4800$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Overview of the Proof and What Improves over Berger--Mani}
+\label{subsec:overview}
+
+Berger and Mani~\cite{berger2024sum} obtain $|\F| \le \frac{8}{25}\cdot 2^n$ by constructing a real-valued dual weight supported on complements of the continuous random sum-free subset $S^\alpha = \{x \in [n] : \{\alpha x\} \in [1/3, 2/3)\}$ ($\alpha \sim \mathrm{Unif}[0,1)$), optimizing a linear combination of the events $|S \cap S^\alpha| = 0$ and $|S \cap S^\alpha| = 1$, and bounding the resulting Fourier coefficients using Lebesgue measure and Dedekind sums. Our improvement from $\frac{8}{25} = 0.32$ to $\frac{310}{997} \approx 0.310933$ rests on three structural refinements, organized along the purely finite pipeline illustrated in Figure~\ref{fig:pipeline}:
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt]
+  \item \emph{Exact finite-torus discretization (Section~\ref{sec:torus_fourier}).} Replacing continuous $\alpha \in [0,1)$ with the discrete residue parameter $r \in \{0, \dots, Q-1\}$ on $\Z/Q\Z$ for $Q = 3\cdot n!$ yields a finite family of strictly sum-free subsets $T_r \subseteq [n]$ with exact uniform marginals $\frac{1}{3}$ for every $x \in [n]$. All Fourier transforms, orthogonality identities, and dual weight bounds take place purely in $\Z$, eliminating measure theory and floating-point approximation entirely.
+  \item \emph{Discrete Bohr cell-cover bounds at $k = 4$ and even $k \ge 6$ (Section~\ref{sec:bohr}).} Using the half-torus involution $\iota(r) = Q - 1 - r$ and a modular translation injection from any residue cell $Y_b$ into a half-Bohr set $B_0^+$, we obtain the exact cell-cover inequalities $2 N_j(S) \le \binom{k}{j} 2^{k-j} N_0(S)$ for all $1 \le j \le k$. At $k = 4$, pairing $2 N_4 \le N_0$ with $N_1 \le 16 N_0$ tightens the feasible cell polytope to the sharp vertex $p_v = \frac{1}{207}(10, 160, 0, 32, 5)$, which drives the optimal signed integer weights $(C_0, C_1, D) = (687, -444, 310)$ (corresponding to $c_0 = \frac{687}{310}$ and $c_1 = -\frac{444}{310} = 3 - 2 c_0$, ratio $r^* = -C_1/C_0 = \frac{148}{229}$). For every even $k \ge 6$, combining $2 N_k \le N_0$ and $N_{k-1} \le k N_0$ yields the uniform bound $3(N_1 - N_0) \le 2 Q$, giving $-M(S) \le 296 Q < 310 Q$.
+  \item \emph{Uniform odd-$k \ge 5$ bound via $5$-subset triple averaging and ratio chains (Sections~\ref{sec:shakan}--\ref{sec:seven_regimes}).} We give a self-contained bijection proof of Shakan's exact pairwise intersection formula $9ab N_{xy} = Q(ab + 2\chi_3(ab))$ directly on $\Z/Q\Z$ without Dedekind sums, and a three-line proof of the triple inequality $N_0(\{x,y,z\}) \le N_{xy} + N_{xz} + N_{yz}$. Averaging this inequality over all $\binom{5}{3} = 10$ triples inside an arbitrary $5$-subset $S_5 \subseteq S$ and bounding the counts of ratio-$4$ and ratio-$7$ pairs via acyclic multiplicative chains gives $N_0(S) \le \frac{307}{700} Q$ for every $|S| \ge 5$, yielding $-M(S) \le \frac{210909}{700} Q < 310 Q$ for all odd $k \ge 5$.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(160,65)
+  % Row 1: Finite Torus -> Sum-Free & Marginal -> Dual Weight
+  \put(0,48){\framebox(46,16){\shortstack{\scriptsize\textbf{1. Finite Torus $\Z/Q\Z$}\\[0pt]\scriptsize $Q = 3\cdot n!$,\; $d_x = Q/(3x)$\\[0pt]\scriptsize $T_r = \{x : \lfloor r/d_x\rfloor \equiv 1 \pmod 3\}$}}}
+  \put(46,56){\vector(1,0){7}}
+  \put(53,48){\framebox(48,16){\shortstack{\scriptsize\textbf{2. Exact Properties}\\[0pt]\scriptsize $T_r$ sum-free (Lem.~\ref{lem:sumfree})\\[0pt]\scriptsize $\sum_j j N_j(S) = kQ/3$ (Lem.~\ref{lem:marginal})}}}
+  \put(101,56){\vector(1,0){7}}
+  \put(108,48){\framebox(52,16){\shortstack{\scriptsize\textbf{3. Signed Dual Weight}\\[0pt]\scriptsize $M(S) = (-1)^{|S|}(687N_0 - 444N_1)$\\[0pt]\scriptsize $M(\emptyset) = 687 Q$}}}
+
+  % Bus from Row 1 (Boxes 2 & 3) down to Row 2 (Boxes 4a & 4b)
+  \put(77,48){\line(0,-1){5}}
+  \put(134,48){\line(0,-1){5}}
+  \put(37,43){\line(1,0){97}}
+  \put(37,43){\vector(0,-1){5}}
+  \put(122,43){\vector(0,-1){5}}
+
+  % Row 2: Two parallel structural engines
+  \put(0,22){\framebox(74,16){\shortstack{\scriptsize\textbf{4a. Discrete Bohr Cell-Cover (Sec.~\ref{sec:bohr})}\\[0pt]\scriptsize Involution $\iota(r)=Q-1-r$ \& shift $\phi(r)$\\[0pt]\scriptsize $2N_k\le N_0$,\; $N_{k-1}\le kN_0$,\; $N_1\le 16N_0$ ($k=4$)}}}
+  \put(84,22){\framebox(76,16){\shortstack{\scriptsize\textbf{4b. Shakan Pairwise \& Chains (Sec.~\ref{sec:shakan})}\\[0pt]\scriptsize $9ab N_{xy} = Q(ab+2\chi_3(ab))$\\[0pt]\scriptsize $N_0 \le \frac{11}{24}Q$ ($k=3$),\; $N_0 \le \frac{307}{700}Q$ ($k\ge 5$)}}}
+
+  % Arrows from Row 2 (4a & 4b) into Box 5 (All 7 Regimes)
+  \put(24,22){\vector(0,-1){8}}
+  \put(122,22){\line(0,-1){4}}
+  \put(122,18){\line(-1,0){84}}
+  \put(38,18){\vector(0,-1){4}}
+
+  % Row 3: 7-Regime Bound -> Involution & Parseval -> Final Theorem
+  \put(0,0){\framebox(49,14){\shortstack{\scriptsize\textbf{5. All 7 Regimes (Thm.~\ref{thm:weightM})}\\[0pt]\scriptsize $M(S) \ge -310 Q$ ($\forall S \subseteq [n]$)}}}
+  \put(49,7){\vector(1,0){6}}
+  \put(55,0){\framebox(52,14){\shortstack{\scriptsize\textbf{6. Involution \& Parseval}\\[0pt]\scriptsize $\sum_S \widehat{f}(S)^2 M(S) = 0$ (Prop.~\ref{prop:lp_bound})}}}
+  \put(107,7){\vector(1,0){6}}
+  \put(113,0){\framebox(47,14){\shortstack{\scriptsize\textbf{7. Main Bound (Thm.~\ref{thm:main})}\\[0pt]\scriptsize $997\,|\F| \le 310 \cdot 2^n$ ($\forall n \ge 0$)}}}
+\end{picture}
+\caption{Architecture of the finite, integer-only proof of Theorem~\ref{thm:main}. Every arrow corresponds to a formally verified implication in \code{SumIntersectingBounds.lean}.}
+\label{fig:pipeline}
+\end{figure}
+
+Section~\ref{sec:lean} documents the standalone Lean~4.36.0 formalization in \code{SumIntersectingBounds.lean}, which verifies every definition and proof step from \code{Init} alone with zero external dependencies. Finally, Section~\ref{sec:barriers} examines why the constant $\frac{310}{997}$ is a sharp saddle within the one-parameter $(N_0, N_1)$ cell-LP framework---identifying the exact normalized level-$1$ Fourier threshold $\frac{480}{997}$---and proves an elementary algebraic level-$1$ Fourier inequality via one-state Minkowski Bellman induction that clarifies what additional ingredients are required to push further toward $\frac{1}{4}$.
+
+\section{Finite-Torus Distribution and Walsh--Hadamard Framework}
+\label{sec:torus_fourier}
+
+Fix an arbitrary integer $n \ge 0$, and define the finite torus modulus
+\begin{equation}
+\label{eq:torusQ}
+Q \;:=\; Q(n) \;=\; 3 \cdot n! \;\ge\; 3,
+\end{equation}
+with the standard convention $0! = 1$. For every $x \in [n]$, we have $x \mid n!$ and hence $3x \mid Q$; we therefore define the positive integer step width
+\[
+d_x \;:=\; \frac{Q}{3x} \;\in\; \Z_{>0}, \qquad\text{so that}\qquad 3x d_x \;=\; Q.
+\]
+For each residue $r \in \{0, 1, \dots, Q - 1\}$ and each $x \in [n]$, define the ternary residue class
+\begin{equation}
+\label{eq:qclass}
+q_x(r) \;:=\; \left\lfloor \frac{r}{d_x} \right\rfloor \bmod 3 \;\in\; \{0, 1, 2\},
+\end{equation}
+and the corresponding discrete torus subset
+\begin{equation}
+\label{eq:torusSet}
+T_r \;:=\; \{x \in [n] : q_x(r) = 1\} \;\subseteq\; [n].
+\end{equation}
+Intuitively, $T_r$ evaluates the Erd\H{o}s--Shakan random sum-free set $\{x \in [n] : \{\alpha x\} \in [1/3, 2/3)\}$ at the midpoint $\alpha = \frac{2r+1}{2Q}$ of the $r$-th subinterval of $[0,1)$, avoiding boundary points cleanly so that sum-freeness holds unconditionally for every $r$.
+
+\begin{lemma}[Exact Sum-Freeness of $T_r$; \code{torusSet\_isSumFree}]
+\label{lem:sumfree}
+For every $n \ge 0$ and every $r \in \{0, \dots, Q - 1\}$, the subset $T_r \subseteq [n]$ is sum-free: there do not exist $x, y, z \in T_r$ (not necessarily distinct) with $x + y = z$.
+\end{lemma}
+
+\begin{proof}
+For any $x \in [n]$, perform Euclidean division $r = m d_x + s$ with $0 \le s < d_x$, and write $m = 3t + q_x(r)$ with $t \ge 0$ and $q_x(r) \in \{0, 1, 2\}$. Since $3x d_x = Q$, multiplying $2r + 1 = 2m d_x + (2s + 1)$ by $3x$ gives
+\begin{equation}
+\label{eq:midpoint_decomp}
+3(2r + 1)x \;=\; 2Qm + 3(2s + 1)x \;=\; 6Qt + 2Q\,q_x(r) + 3(2s + 1)x.
+\end{equation}
+Because $0 \le s \le d_x - 1$, we have $1 \le 2s + 1 \le 2d_x - 1$, and therefore
+\[
+0 \;<\; 3(2s + 1)x \;<\; 6x d_x \;=\; 2Q.
+\]
+Hence reducing $(2r+1)x$ modulo $2Q$ yields $a_x := ((2r+1)x) \bmod (2Q)$ satisfying
+\[
+3 a_x \;=\; 2Q\,q_x(r) + 3(2s + 1)x \;\in\; \bigl(2Q\,q_x(r),\; 2Q(q_x(r) + 1)\bigr).
+\]
+In particular, $x \in T_r$ (i.e., $q_x(r) = 1$) if and only if
+\begin{equation}
+\label{eq:open_middle_third}
+2Q \;<\; 3 a_x \;<\; 4Q.
+\end{equation}
+
+Now suppose for contradiction that $x, y, z \in T_r$ satisfy $x + y = z$. By~\eqref{eq:open_middle_third}, both $a_x$ and $a_y$ satisfy $2Q < 3a_x < 4Q$ and $2Q < 3a_y < 4Q$, so $4Q < 3(a_x + a_y) < 8Q$. Because $a_z = ((2r+1)(x+y)) \bmod (2Q) = (a_x + a_y) \bmod (2Q)$, either
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item $a_x + a_y < 2Q$, in which case $a_z = a_x + a_y$ satisfies $4Q < 3a_z < 6Q$, or
+  \item $2Q \le a_x + a_y < 4Q$, in which case $a_z = a_x + a_y - 2Q$ satisfies $0 \le 3a_z < 2Q$.
+\end{itemize}
+In neither case does $a_z$ satisfy $2Q < 3a_z < 4Q$, contradicting $z \in T_r$.
+\end{proof}
+
+For any subset $S \subseteq [n]$ of cardinality $k = |S|$ and any integer $j \in \{0, 1, \dots, k\}$, define the intersection-size frequency
+\begin{equation}
+\label{eq:countN}
+N_j(S) \;:=\; \#\{r \in \{0, \dots, Q - 1\} : |S \cap T_r| = j\}.
+\end{equation}
+Evidently $\sum_{j=0}^k N_j(S) = Q$. The first moment of $N_j(S)$ is also exact.
+
+\begin{lemma}[Exact Uniform Marginals; \code{three\_mul\_sum\_interCard}]
+\label{lem:marginal}
+For every $x \in [n]$, $\#\{r \in \{0, \dots, Q-1\} : x \in T_r\} = Q/3$. Consequently, for every subset $S \subseteq [n]$ of size $k = |S|$,
+\begin{equation}
+\label{eq:marginal_identities}
+\sum_{j=0}^k N_j(S) \;=\; Q \qquad\text{and}\qquad 3 \sum_{j=0}^k j\,N_j(S) \;=\; k\,Q.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $Q = 3x d_x$, partitioning $\{0, \dots, Q - 1\}$ into $x$ contiguous blocks $[3m d_x,\; 3(m+1)d_x)$ ($0 \le m < x$) of length $3 d_x$ shows that within each block, $q_x(r) = 1$ holds precisely on the middle third $[3m d_x + d_x,\; 3m d_x + 2d_x)$ of cardinality $d_x$. Hence $\#\{r < Q : x \in T_r\} = x d_x = Q/3$. Summing $\ind_{x \in T_r}$ over $x \in S$ and $0 \le r < Q$ and exchanging the order of summation gives
+\[
+3 \sum_{j=0}^k j\,N_j(S) \;=\; 3 \sum_{r=0}^{Q-1} |S \cap T_r| \;=\; 3 \sum_{x \in S} \#\{r < Q : x \in T_r\} \;=\; k\,Q. \qedhere
+\]
+\end{proof}
+
+We now pass to the discrete Walsh--Hadamard transform over $\Z$. For any two subsets $S, A \subseteq [n]$, write $\chi_S(A) := (-1)^{|S \cap A|} \in \{-1, +1\}$. Given a family $\F \subseteq 2^{[n]}$, define its integer-scaled Walsh--Fourier coefficients by
+\begin{equation}
+\label{eq:fhat_int}
+\widehat{f}(S) \;:=\; \sum_{A \in \F} (-1)^{|S \cap A|} \;\in\; \Z \qquad (S \subseteq [n]).
+\end{equation}
+In particular, $\widehat{f}(\emptyset) = |\F|$. Note that $\chi_S(A)\chi_S(B) = (-1)^{|S \cap A| + |S \cap B|} = (-1)^{|S \cap (A \triangle B)|} = \chi_S(A \triangle B)$, where $A \triangle B := (A \setminus B) \cup (B \setminus A)$ is the symmetric difference. Standard orthogonality $\sum_{S \subseteq [n]} \chi_S(C) = 2^n \ind_{C = \emptyset}$ immediately gives the exact integer Parseval identity (\code{walsh\_parseval}):
+\begin{equation}
+\label{eq:parseval}
+\sum_{S \subseteq [n]} \widehat{f}(S)^2 \;=\; \sum_{A, B \in \F} \sum_{S \subseteq [n]} \chi_S(A \triangle B) \;=\; 2^n |\F|.
+\end{equation}
+
+Fix the three positive-denominator integer dual constants
+\begin{equation}
+\label{eq:constants}
+C_0 \;=\; 687, \qquad C_1 \;=\; -444, \qquad D \;=\; 310,
+\end{equation}
+so that $D + C_0 = 997$ (equivalently $c_0 = C_0/D = \frac{687}{310}$ and $c_1 = C_1/D = -\frac{444}{310} = 3 - 2 c_0$). For any fixed subset $T \subseteq [n]$ and any $S \subseteq [n]$, define the local dual weight
+\begin{equation}
+\label{eq:wT}
+w_T(S) \;:=\; (-1)^{|S|}\bigl(C_0\,\ind_{|S \cap T| = 0} + C_1\,\ind_{|S \cap T| = 1}\bigr) \;\in\; \Z,
+\end{equation}
+and define the torus-averaged integer dual weight
+\begin{equation}
+\label{eq:weightM}
+M(S) \;:=\; \sum_{r=0}^{Q-1} w_{T_r}(S) \;=\; (-1)^{|S|}\bigl(C_0 N_0(S) + C_1 N_1(S)\bigr) \;=\; (-1)^{|S|}\bigl(687 N_0(S) - 444 N_1(S)\bigr).
+\end{equation}
+Observe that for $S = \emptyset$, $N_0(\emptyset) = Q$ and $N_1(\emptyset) = 0$, so $M(\emptyset) = C_0 Q = 687 Q$.
+
+The key link between sum-freeness of $T_r$ and Walsh--Fourier annihilation is an elementary coordinate-flip involution that requires no polynomial factorization.
+
+\begin{lemma}[Coordinate-Flip Support Vanishing; \code{sum\_chiW\_weightAtT\_eq\_zero}]
+\label{lem:involution_vanishing}
+Let $T, B \subseteq [n]$. If there exists an element $u \in [n]$ such that $u \notin T$ and $u \notin B$, then
+\begin{equation}
+\label{eq:gT_zero}
+\sum_{S \subseteq [n]} (-1)^{|S \cap B|}\,w_T(S) \;=\; 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Define the involution $\tau_u : 2^{[n]} \to 2^{[n]}$ by $\tau_u(S) := S \triangle \{u\}$. Since $u \notin B$ and $u \notin T$, we have $\tau_u(S) \cap B = S \cap B$ and $\tau_u(S) \cap T = S \cap T$ for every $S \subseteq [n]$. Meanwhile, $|\tau_u(S)| = |S| \pm 1$ has opposite parity to $|S|$, so $w_T(\tau_u(S)) = -w_T(S)$. Setting $h(S) := (-1)^{|S \cap B|} w_T(S)$, we obtain $h(\tau_u(S)) = -h(S)$ for all $S \subseteq [n]$. Because $\tau_u$ is a bijection on $2^{[n]}$,
+\[
+2 \sum_{S \subseteq [n]} h(S) \;=\; \sum_{S \subseteq [n]} \bigl(h(S) + h(\tau_u(S))\bigr) \;=\; 0,
+\]
+and dividing by $2$ yields~\eqref{eq:gT_zero}.
+\end{proof}
+
+\begin{proposition}[Integer Walsh--Hadamard LP Bound; \code{sum\_fhat\_sq\_weightM\_eq\_zero}]
+\label{prop:lp_bound}
+Let $n \ge 0$ and let $\F \subseteq 2^{[n]}$ be a sum-intersecting family. Then:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item $\displaystyle\sum_{S \subseteq [n]} \widehat{f}(S)^2\,M(S) \;=\; 0$.
+  \item If $M(S) \ge -D Q$ holds for every $S \subseteq [n]$, then $(D + C_0)\,|\F| \le D \cdot 2^n$, i.e., $997\,|\F| \le 310 \cdot 2^n$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (1), fix any $A, B \in \F$ (including $A = B$) and any $r \in \{0, \dots, Q - 1\}$. By Definition~\ref{def:sum_intersecting}, there exist $x, y, z \in A \cap B$ with $x + y = z$. Since $T_r$ is sum-free by Lemma~\ref{lem:sumfree}, the elements $x, y, z$ cannot all belong to $T_r$. Hence there exists $u \in \{x, y, z\} \subseteq A \cap B$ such that $u \notin T_r$. Because $u \in A \cap B$, we also have $u \notin A \triangle B$. Applying Lemma~\ref{lem:involution_vanishing} with $T = T_r$ and $B$ replaced by $A \triangle B$ gives
+\[
+\sum_{S \subseteq [n]} \chi_S(A \triangle B)\,w_{T_r}(S) \;=\; 0.
+\]
+Summing this identity over all $A, B \in \F$ and all $r \in \{0, \dots, Q - 1\}$, and exchanging the finite sums, yields
+\begin{align*}
+0 &\;=\; \sum_{A, B \in \F} \sum_{r=0}^{Q-1} \sum_{S \subseteq [n]} \chi_S(A)\chi_S(B)\,w_{T_r}(S) \\
+  &\;=\; \sum_{S \subseteq [n]} \left(\sum_{A \in \F} \chi_S(A)\right)^2 \left(\sum_{r=0}^{Q-1} w_{T_r}(S)\right)
+  \;=\; \sum_{S \subseteq [n]} \widehat{f}(S)^2\,M(S).
+\end{align*}
+
+For (2), separate the $S = \emptyset$ term (where $\widehat{f}(\emptyset) = |\F|$ and $M(\emptyset) = C_0 Q$) from the terms $S \ne \emptyset$ (where $\widehat{f}(S)^2 \ge 0$ and $M(S) \ge -D Q$), and invoke Parseval's identity~\eqref{eq:parseval}:
+\begin{align*}
+0 \;=\; \sum_{S \subseteq [n]} \widehat{f}(S)^2\,M(S)
+  &\;\ge\; C_0 Q\,|\F|^2 - D Q \sum_{S \ne \emptyset} \widehat{f}(S)^2 \\
+  &\;=\; C_0 Q\,|\F|^2 - D Q\bigl(2^n |\F| - |\F|^2\bigr)
+  \;=\; Q\,|\F|\bigl((D + C_0)\,|\F| - D\cdot 2^n\bigr).
+\end{align*}
+Since $Q = 3\cdot n! > 0$, either $|\F| = 0$ (in which case $(D + C_0)\,|\F| = 0 \le D\cdot 2^n$ trivially) or $|\F| > 0$ and dividing by $Q\,|\F| > 0$ yields $(D + C_0)\,|\F| \le D\cdot 2^n$.
+\end{proof}
+
+Proposition~\ref{prop:lp_bound} reduces Theorem~\ref{thm:main} completely to establishing the universal lower bound $M(S) \ge -310 Q$ for every subset $S \subseteq [n]$.
+
+\section{Exact Discrete Bohr Cell-Cover Inequalities}
+\label{sec:bohr}
+
+To control $N_1(S)$, $N_{k-1}(S)$, and $N_k(S)$ relative to $N_0(S)$ without any continuous measure theory, we partition $\{0, \dots, Q - 1\}$ into discrete residue cells indexed by ternary patterns.
+
+Fix a nonempty subset $S = \{x_1, \dots, x_k\} \subseteq [n]$ with $k = |S| \ge 1$. For any pattern $b = (b_1, \dots, b_k) \in \{0, 1, 2\}^k$, define the discrete Bohr cell
+\begin{equation}
+\label{eq:cell_Yb}
+Y_b \;:=\; \bigl\{r \in \{0, \dots, Q - 1\} : q_{x_i}(r) = b_i \text{ for all } 1 \le i \le k\bigr\}.
+\end{equation}
+Let $B_0 := \{r < Q : S \cap T_r = \emptyset\} = \{r < Q : q_{x_i}(r) \in \{0, 2\} \text{ for all } 1 \le i \le k\}$, so that $|B_0| = N_0(S)$, and partition $B_0$ into two disjoint halves according to the first coordinate $x_1$:
+\[
+B_0^+ \;:=\; \{r \in B_0 : q_{x_1}(r) = 0\}, \qquad B_0^- \;:=\; \{r \in B_0 : q_{x_1}(r) = 2\}.
+\]
+
+\begin{lemma}[Exact Half-Bohr Symmetry; \code{qClass\_flip}]
+\label{lem:half_bohr}
+For every $x \in [n]$ and every $r \in \{0, \dots, Q - 1\}$, the involution $\iota(r) := Q - 1 - r$ satisfies
+\begin{equation}
+\label{eq:qclass_flip}
+q_x(\iota(r)) \;=\; 2 - q_x(r).
+\end{equation}
+In particular, $\iota$ restricts to a bijection between $B_0^+$ and $B_0^-$, so $2\,|B_0^+| = |B_0| = N_0(S)$.
+\end{lemma}
+
+\begin{proof}
+Since $3 d_x \mid Q$, write $Q = 3 m d_x$ ($m = x \ge 1$). Performing Euclidean division on $r < Q$ gives
+\[
+r \;=\; 3 t d_x + q d_x + s \qquad (0 \le t < m,\; q \in \{0, 1, 2\},\; 0 \le s < d_x),
+\]
+so that $\lfloor r / d_x \rfloor = 3t + q$ and $q_x(r) = q$. Then
+\[
+\iota(r) \;=\; Q - 1 - r \;=\; 3(m - 1 - t) d_x + (2 - q) d_x + (d_x - 1 - s).
+\]
+Because $0 \le m - 1 - t$, $2 - q \in \{0, 1, 2\}$, and $0 \le d_x - 1 - s < d_x$, we read off $\lfloor \iota(r) / d_x \rfloor = 3(m - 1 - t) + (2 - q)$, whence $q_x(\iota(r)) = 2 - q = 2 - q_x(r)$.
+
+If $r \in B_0$, then $q_{x_i}(r) \in \{0, 2\}$ for all $i$, so $q_{x_i}(\iota(r)) = 2 - q_{x_i}(r) \in \{0, 2\}$ for all $i$, meaning $\iota(r) \in B_0$. Moreover, $q_{x_1}(r) = 0 \iff q_{x_1}(\iota(r)) = 2$. Thus $\iota$ is an involution exchanging $B_0^+$ and $B_0^-$, proving $|B_0^+| = |B_0^-|$ and $2|B_0^+| = |B_0^+ \sqcup B_0^-| = |B_0| = N_0(S)$.
+\end{proof}
+
+\begin{lemma}[Discrete Cell-to-Half-Bohr Injection; \code{two\_mul\_cell\_le\_N0}]
+\label{lem:cell_inj}
+For every nonempty $S = \{x_1, \dots, x_k\} \subseteq [n]$ and every pattern $b \in \{0, 1, 2\}^k$,
+\begin{equation}
+\label{eq:cell_bound}
+|Y_b| \;\le\; |B_0^+|, \qquad\text{and hence}\qquad 2\,|Y_b| \;\le\; N_0(S).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+If $Y_b = \emptyset$, the bound is trivial. Otherwise, for each $i \in \{1, \dots, k\}$ and $r \in \{0, \dots, Q - 1\}$, write $u_i(r) := r \bmod d_{x_i} \in \{0, \dots, d_{x_i} - 1\}$. Choose an element $r_0 \in Y_b$ that minimizes $u_1(r)$ over all $r \in Y_b$, and define the modular translation
+\[
+\phi(r) \;:=\; (r + Q - r_0) \bmod Q \;\in\; \{0, \dots, Q - 1\}.
+\]
+Clearly $\phi$ is injective on $\{0, \dots, Q - 1\}$ (its inverse is $t \mapsto (t + r_0) \bmod Q$). We claim that $\phi(r) \in B_0^+$ for every $r \in Y_b$.
+
+Fix $r \in Y_b$ and any index $i \in \{1, \dots, k\}$. Because $r, r_0 \in Y_b$, both share the same ternary residue class $q_{x_i}(r) = q_{x_i}(r_0) = b_i$, so
+\[
+r \;\equiv\; b_i d_{x_i} + u_i(r) \pmod{3 d_{x_i}} \qquad\text{and}\qquad r_0 \;\equiv\; b_i d_{x_i} + u_i(r_0) \pmod{3 d_{x_i}}.
+\]
+Since $3 d_{x_i} \mid Q$, reducing $\phi(r) \equiv r - r_0 \pmod{Q}$ further modulo $3 d_{x_i}$ gives
+\[
+\phi(r) \;\equiv\; u_i(r) - u_i(r_0) \pmod{3 d_{x_i}},
+\]
+where $-(d_{x_i} - 1) \le u_i(r) - u_i(r_0) \le d_{x_i} - 1$. There are two cases:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item If $u_i(r) \ge u_i(r_0)$, then $\phi(r) \bmod (3 d_{x_i}) = u_i(r) - u_i(r_0) \in [0,\; d_{x_i} - 1]$, so $q_{x_i}(\phi(r)) = 0$.
+  \item If $u_i(r) < u_i(r_0)$, then $\phi(r) \bmod (3 d_{x_i}) = 3 d_{x_i} + u_i(r) - u_i(r_0) \in [2 d_{x_i} + 1,\; 3 d_{x_i} - 1]$, so $q_{x_i}(\phi(r)) = 2$.
+\end{itemize}
+Thus $q_{x_i}(\phi(r)) \in \{0, 2\}$ for every $1 \le i \le k$, so $\phi(r) \in B_0$. Moreover, for $i = 1$, minimality of $u_1(r_0)$ guarantees $u_1(r) \ge u_1(r_0)$, which places $i = 1$ in the first case and forces $q_{x_1}(\phi(r)) = 0$. Hence $\phi(r) \in B_0^+$. Injectivity of $\phi$ gives $|Y_b| \le |B_0^+|$, and Lemma~\ref{lem:half_bohr} yields $2|Y_b| \le 2|B_0^+| = N_0(S)$.
+\end{proof}
+
+\begin{corollary}[Discrete Bohr Cell-Cover Inequalities]
+\label{cor:bohr_cover}
+For every nonempty subset $S \subseteq [n]$ of cardinality $k = |S| \ge 1$ and every integer $1 \le j \le k$,
+\begin{equation}
+\label{eq:bohr_general}
+2\,N_j(S) \;\le\; \binom{k}{j} 2^{k-j}\,N_0(S).
+\end{equation}
+In particular:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item $2\,N_k(S) \le N_0(S)$ for all $k \ge 1$ (\code{two\_mul\_Nk\_le\_N0});
+  \item $N_{k-1}(S) \le k\,N_0(S)$ for all $k \ge 1$ (\code{Nk\_sub\_one\_le\_k\_mul\_N0});
+  \item $N_1(S) \le 16\,N_0(S)$ for $k = 4$ (\code{N1\_le\_16\_mul\_N0\_of\_card\_four}).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+The set $\{r < Q : |S \cap T_r| = j\}$ is the disjoint union of the cells $Y_b$ over all patterns $b \in \{0, 1, 2\}^k$ having exactly $j$ entries equal to $1$ and the remaining $k - j$ entries in $\{0, 2\}$. There are exactly $\binom{k}{j} 2^{k-j}$ such patterns, and each cell satisfies $2|Y_b| \le N_0(S)$ by Lemma~\ref{lem:cell_inj}. Summing over these patterns gives~\eqref{eq:bohr_general}. Specializing to $j = k$, $j = k - 1$, and $(k, j) = (4, 1)$ gives $\binom{k}{k}2^0 = 1$, $\binom{k}{k-1}2^1 = 2k$, and $\binom{4}{1}2^3 = 32$, establishing (1)--(3).
+\end{proof}
+
+\section{Elementary Bijection Proof of Shakan's Pairwise Formula}
+\label{sec:shakan}
+
+To bound $N_0(S)$ for $|S| = 3$ and odd $|S| \ge 5$, we need exact control over the pairwise co-occurrence counts
+\begin{equation}
+\label{eq:pairCount}
+N_{xy} \;:=\; \#\{r \in \{0, \dots, Q - 1\} : x \in T_r \text{ and } y \in T_r\} \qquad (x, y \in [n]).
+\end{equation}
+Let $\chi_3 : \N \to \{-1, 0, 1\}$ denote the nontrivial Dirichlet character modulo $3$:
+\[
+\chi_3(m) \;:=\; \begin{cases} 0, & 3 \mid m, \\ 1, & m \equiv 1 \pmod 3, \\ -1, & m \equiv 2 \pmod 3. \end{cases}
+\]
+In the continuous setting, the pairwise probability $\Pr_\alpha[x, y \in S^\alpha] = \frac{1}{9} + \frac{2\chi_3(ab)}{9ab}$ (where $a = x/\gcd(x,y)$ and $b = y/\gcd(x,y)$) appears in Shakan~\cite{shakan2022largest} and Berger--Mani~\cite{berger2024sum}, typically derived via Fourier series or Dedekind sums. We give a completely elementary finite bijection proof directly on $\Z/Q\Z$.
+
+\begin{theorem}[Discrete Shakan Pairwise Formula; \code{nine\_mul\_pairCount\_eq}]
+\label{thm:shakan}
+For every $n \ge 1$ and any $x, y \in [n]$, set $g = \gcd(x, y)$, $a = x/g$, and $b = y/g$ (so $\gcd(a, b) = 1$). Then
+\begin{equation}
+\label{eq:shakan}
+9 a b\,N_{xy} \;=\; Q\bigl(a b + 2\,\chi_3(a b)\bigr).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+First we reduce to the primitive period $3ab$. Since $x = ga \le n$ and $y = gb \le n$ divide $n!$ and $\gcd(a, b) = 1$, their least common multiple $\mathrm{lcm}(x, y) = gab$ divides $n!$, so $3abg \mid Q = 3\cdot n!$. Write $Q = 3abgK$ with $K = Q/(3abg) \ge 1$. Then
+\[
+d_x \;=\; \frac{Q}{3ga} \;=\; b K, \qquad d_y \;=\; \frac{Q}{3gb} \;=\; a K.
+\]
+Every $r \in \{0, \dots, Q - 1\}$ decomposes uniquely as $r = (3ab\,u + v)K + s$ with $0 \le u < g$, $0 \le v < 3ab$, and $0 \le s < K$. Under this decomposition,
+\[
+\left\lfloor \frac{r}{d_x} \right\rfloor \;=\; \left\lfloor \frac{r}{bK} \right\rfloor \;=\; 3au + \left\lfloor \frac{v}{b} \right\rfloor \;\equiv\; \left\lfloor \frac{v}{b} \right\rfloor \pmod 3,
+\]
+and symmetrically $\lfloor r/d_y \rfloor \equiv \lfloor v/a \rfloor \pmod 3$, independent of $u$ and $s$. Therefore
+\[
+N_{xy} \;=\; gK\,C(a, b), \qquad\text{where}\qquad C(a, b) \;:=\; \#\left\{0 \le v < 3ab : \left\lfloor \frac{v}{b} \right\rfloor \equiv \left\lfloor \frac{v}{a} \right\rfloor \equiv 1 \pmod 3\right\}.
+\]
+Since $Q = 3abgK$, multiplying by $9ab$ shows that~\eqref{eq:shakan} is equivalent to
+\begin{equation}
+\label{eq:shakanC}
+3\,C(a, b) \;=\; ab + 2\,\chi_3(ab).
+\end{equation}
+We verify~\eqref{eq:shakanC} in two cases.
+
+\medskip
+\noindent\textbf{Case 1: $3 \mid ab$.}
+By symmetry of $C(a, b) = C(b, a)$, assume without loss of generality that $3 \mid a$. Because $\gcd(a, b) = 1$, we have $3 \nmid b$. Write $a = 3a'$ and consider the bijection $\sigma : \{0, \dots, 3ab - 1\} \to \{0, \dots, 3ab - 1\}$ given by $\sigma(v) := (v + ab) \bmod (3ab)$. For any $v$, writing $v + ab = \sigma(v) + 3ab\epsilon$ ($\epsilon \in \{0, 1\}$), we observe:
+\[
+\left\lfloor \frac{\sigma(v)}{b} \right\rfloor \;=\; \left\lfloor \frac{v}{b} \right\rfloor + a - 3a\epsilon \;=\; \left\lfloor \frac{v}{b} \right\rfloor + 3a'(1 - 3\epsilon) \;\equiv\; \left\lfloor \frac{v}{b} \right\rfloor \pmod 3,
+\]
+whereas
+\[
+\left\lfloor \frac{\sigma(v)}{a} \right\rfloor \;=\; \left\lfloor \frac{v}{a} \right\rfloor + b - 3b\epsilon \;\equiv\; \left\lfloor \frac{v}{a} \right\rfloor + b \pmod 3.
+\]
+Since $3 \nmid b$, the map $\sigma$ preserves the set $U_b := \{v < 3ab : \lfloor v/b \rfloor \equiv 1 \pmod 3\}$ (of cardinality $ab$) while cycling the residue class $\lfloor v/a \rfloor \bmod 3$ through all three values $\{0, 1, 2\}$. Hence the three residue classes of $\lfloor v/a \rfloor \bmod 3$ partition $U_b$ into three equinumerous pieces, giving $3\,C(a, b) = |U_b| = ab = ab + 2\chi_3(ab)$.
+
+\medskip
+\noindent\textbf{Case 2: $3 \nmid a$ and $3 \nmid b$.}
+Every $v \in \{0, \dots, 3ab - 1\}$ with $\lfloor v/b \rfloor \equiv 1 \pmod 3$ is uniquely parameterized as
+\[
+v \;=\; (3k + 1)b + s \qquad (0 \le k < a,\; 0 \le s < b).
+\]
+Moreover, $\lfloor v/a \rfloor \equiv 1 \pmod 3$ holds if and only if $v \bmod (3a) \in [a,\; 2a)$. For each fixed $s \in \{0, \dots, b - 1\}$, set $c_s := (b + s) \bmod 3 \in \{0, 1, 2\}$ and consider the map
+\[
+\psi_s : \{0, \dots, a - 1\} \to \{0, \dots, a - 1\}, \qquad \psi_s(k) \;:=\; \left\lfloor \frac{((3k + 1)b + s) \bmod (3a)}{3} \right\rfloor.
+\]
+Because $((3k+1)b + s) \equiv b + s \equiv c_s \pmod 3$ for every $k$, we have $((3k+1)b + s) \bmod (3a) = 3\psi_s(k) + c_s$. Furthermore, $\psi_s$ is injective: if $\psi_s(k_1) = \psi_s(k_2)$, then $3(k_1 - k_2)b \equiv 0 \pmod{3a}$, so $a \mid b(k_1 - k_2)$, and $\gcd(a, b) = 1$ forces $a \mid (k_1 - k_2)$, hence $k_1 = k_2$. Being an injective map from $\{0, \dots, a - 1\}$ to itself, $\psi_s$ is a bijection. Consequently, for each fixed $s < b$, the number of $k < a$ with $((3k+1)b + s) \bmod (3a) \in [a, 2a)$ equals
+\[
+I(a, c_s) \;:=\; \#\{0 \le j < a : a \le 3j + c_s < 2a\}.
+\]
+Writing $a = 3q_a + r_a$ with $r_a \in \{1, 2\}$, direct inspection of the integer interval $a \le 3j + c < 2a$ for $c \in \{0, 1, 2\}$ (\code{rangeCount\_mod3\_interval}) gives
+\[
+I(a, c) \;=\; \begin{cases}
+  q_a + 1 & \text{if } (r_a, c) = (1, 1), \\
+  q_a     & \text{if } r_a = 1 \text{ and } c \in \{0, 2\}, \\
+  q_a     & \text{if } (r_a, c) = (2, 1), \\
+  q_a + 1 & \text{if } r_a = 2 \text{ and } c \in \{0, 2\}.
+\end{cases}
+\]
+Now write $b = 3q_b + r_b$ with $r_b \in \{1, 2\}$. As $s$ ranges over $\{0, \dots, b - 1\}$, the residue $c_s = (b + s) \bmod 3$ takes each value in $\{0, 1, 2\}$ exactly $q_b$ times, plus the extra $r_b$ values $b, \dots, b + r_b - 1 \pmod 3$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item If $r_b = 1$, the extra residue is $c = 1$ (appearing $q_b + 1$ times, while $c = 0, 2$ appear $q_b$ times each).
+  \item If $r_b = 2$, the extra residues are $c = 2, 0$ (each appearing $q_b + 1$ times, while $c = 1$ appears $q_b$ times).
+\end{itemize}
+Summing $C(a, b) = \sum_{s=0}^{b-1} I(a, c_s)$ across all four pairs $(r_a, r_b) \in \{1, 2\}^2$ gives:
+\begin{align*}
+(r_a, r_b) = (1, 1):\quad & C(a, b) = q_b(3q_a + 1) + (q_a + 1) = \tfrac{1}{3}(3q_a + 1)(3q_b + 1) + \tfrac{2}{3} = \tfrac{1}{3}(ab + 2), \\
+(r_a, r_b) = (1, 2):\quad & C(a, b) = q_b(3q_a + 1) + 2q_a = \tfrac{1}{3}(3q_a + 1)(3q_b + 2) - \tfrac{2}{3} = \tfrac{1}{3}(ab - 2), \\
+(r_a, r_b) = (2, 1):\quad & C(a, b) = q_b(3q_a + 2) + q_a = \tfrac{1}{3}(3q_a + 2)(3q_b + 1) - \tfrac{2}{3} = \tfrac{1}{3}(ab - 2), \\
+(r_a, r_b) = (2, 2):\quad & C(a, b) = q_b(3q_a + 2) + 2(q_a + 1) = \tfrac{1}{3}(3q_a + 2)(3q_b + 2) + \tfrac{2}{3} = \tfrac{1}{3}(ab + 2).
+\end{align*}
+In all four cases, $3\,C(a, b) = ab + 2\chi_3(r_a r_b) = ab + 2\chi_3(ab)$, establishing~\eqref{eq:shakanC} and hence~\eqref{eq:shakan}.
+\end{proof}
+
+From Theorem~\ref{thm:shakan}, we extract the exact discrete hierarchy of pairwise upper bounds required for the $k = 3$ and odd $k \ge 5$ regimes.
+
+\begin{corollary}[Hierarchy of Pairwise Bounds; \code{pairCount\_upper\_bounds}, \code{pairCount\_840\_bound}]
+\label{cor:pair_bounds}
+For any integers $1 \le x < y \le n$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item $6\,N_{xy} \le Q$ (i.e., $N_{xy} \le \frac{1}{6} Q = \frac{140}{840} Q$), with equality if and only if $y = 4x$;
+  \item if $y \ne 4x$, then $7\,N_{xy} \le Q$ (i.e., $N_{xy} \le \frac{1}{7} Q = \frac{120}{840} Q$);
+  \item if $y \ne 4x$ and $y \ne 7x$, then $15\,N_{xy} \le 2 Q$ (i.e., $N_{xy} \le \frac{2}{15} Q = \frac{112}{840} Q$);
+  \item if $y \ge 16x$, then $8\,N_{xy} \le Q$ (i.e., $N_{xy} \le \frac{1}{8} Q = \frac{105}{840} Q$).
+\end{enumerate}
+In particular, every pair $1 \le x < y \le n$ satisfies the unified $840$-scaled inequality
+\begin{equation}
+\label{eq:pair_840}
+840\,N_{xy} \;\le\; \bigl(112 + 28\,\ind_{y = 4x} + 8\,\ind_{y = 7x}\bigr)\,Q.
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Write $g = \gcd(x, y)$, $a = x/g$, and $b = y/g$, so $1 \le a < b$ and $ab \ge 2$. If $ab \not\equiv 1 \pmod 3$, then $\chi_3(ab) \le 0$, so Theorem~\ref{thm:shakan} yields $9\,N_{xy} \le Q$, which is strictly stronger than every inequality in (1)--(4) since $\frac{1}{9} < \frac{1}{8} < \frac{2}{15} < \frac{1}{7} < \frac{1}{6}$.
+
+Assume therefore that $ab \equiv 1 \pmod 3$, so $\chi_3(ab) = 1$ and $N_{xy} = \frac{ab + 2}{9ab}\,Q = \left(\frac{1}{9} + \frac{2}{9ab}\right)Q$, which is strictly decreasing in $ab$. Since $1 \le a < b$ and $ab \equiv 1 \pmod 3$, the smallest possible value of $ab$ is $4$, achieved uniquely by $(a, b) = (1, 4)$, i.e., $y = 4x$; this gives $N_{xy} \le \frac{4+2}{36}Q = \frac{1}{6}Q$, proving~(1). If $y \ne 4x$, then $ab \ne 4$, so $ab \ge 7$ (the next integer $\equiv 1 \pmod 3$), giving $N_{xy} \le \frac{7+2}{63}Q = \frac{1}{7}Q$ and proving~(2). Moreover, $ab = 7$ with $1 \le a < b$ forces $(a, b) = (1, 7)$, i.e., $y = 7x$; hence if $y \ne 4x$ and $y \ne 7x$, then $ab \ge 10$, giving $N_{xy} \le \frac{10+2}{90}Q = \frac{2}{15}Q$ and proving~(3). Finally, if $y \ge 16x$, then $b \ge 16a \ge 16$, so $ab \ge 16$, giving $N_{xy} \le \frac{16+2}{144}Q = \frac{1}{8}Q$ and proving~(4). Inequality~\eqref{eq:pair_840} is an immediate restatement of (1)--(3) after multiplying by $840$, since $y = 4x$ and $y = 7x$ are mutually exclusive.
+\end{proof}
+
+\section{Universal Dual Weight Bound across All Seven Regimes}
+\label{sec:seven_regimes}
+
+We first record three compact combinatorial lemmas needed for the odd cardinality cases $k = 3$ and $k \ge 5$, starting with a self-contained three-line proof of the triple inequality.
+
+\begin{lemma}[Triple Disjointness Bound; \code{triple\_N0\_le\_pairSum}]
+\label{lem:triple}
+For any three distinct elements $x, y, z \in [n]$, setting $T = \{x, y, z\}$, we have
+\begin{equation}
+\label{eq:triple}
+N_0(T) \;\le\; N_{xy} + N_{xz} + N_{yz}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:marginal} applied to $|T| = 3$, we have $N_0(T) + N_1(T) + N_2(T) + N_3(T) = Q$ and $N_1(T) + 2 N_2(T) + 3 N_3(T) = Q$; subtracting the first equation from the second gives $N_0(T) = N_2(T) + 2 N_3(T)$. For each $r \in \{0, \dots, Q - 1\}$, let $t(r) := |T \cap T_r| \in \{0, 1, 2, 3\}$; then the pointwise inequality
+\[
+\ind_{t(r) = 2} + 2\,\ind_{t(r) = 3} \;\le\; \ind_{t(r) = 2} + 3\,\ind_{t(r) = 3} \;=\; \binom{t(r)}{2} \;=\; \ind_{x, y \in T_r} + \ind_{x, z \in T_r} + \ind_{y, z \in T_r}
+\]
+holds for all four values $t(r) \in \{0, 1, 2, 3\}$. Summing over $0 \le r < Q$ yields $N_0(T) = N_2(T) + 2 N_3(T) \le N_{xy} + N_{xz} + N_{yz}$.
+\end{proof}
+
+\begin{lemma}[Multiplicative Ratio-$m$ Chains on Five Integers; \code{mult\_chain\_five}]
+\label{lem:mult_chain}
+Let $m \ge 2$ be an integer and let $0 < a_0 < a_1 < a_2 < a_3 < a_4$ be five strictly increasing positive integers. Define the number of ratio-$m$ pairs
+\[
+c_m \;:=\; \#\{(i, j) : 0 \le i < j \le 4 \text{ and } a_j = m a_i\}.
+\]
+Then $c_m \le 4$, and $c_m = 4$ holds if and only if $a_{i+1} = m a_i$ for every $i \in \{0, 1, 2, 3\}$.
+\end{lemma}
+
+\begin{proof}
+For each fixed $j \in \{1, 2, 3, 4\}$, there is at most one index $i < j$ satisfying $a_j = m a_i$ (because $a_0 < a_1 < a_2 < a_3 < a_4$ are strictly increasing, so $m a_i$ is strictly increasing in $i$). Summing over the four choices $j \in \{1, 2, 3, 4\}$ gives $c_m \le 4$.
+
+Now suppose $c_m = 4$. Then every $j \in \{1, 2, 3, 4\}$ has a unique predecessor $p(j) \in \{0, \dots, j - 1\}$ with $a_j = m a_{p(j)}$. By injectivity of $i \mapsto m a_i$, the map $p : \{1, 2, 3, 4\} \to \{0, 1, 2, 3\}$ is injective, and hence a bijection. Moreover, $a_1 < a_2 < a_3 < a_4$ implies $a_{p(1)} < a_{p(2)} < a_{p(3)} < a_{p(4)}$, so $p(1) < p(2) < p(3) < p(4)$. The unique strictly increasing bijection from $\{1, 2, 3, 4\}$ to $\{0, 1, 2, 3\}$ is $p(j) = j - 1$, giving $a_{i+1} = m a_i$ for all $i \in \{0, 1, 2, 3\}$. The converse is immediate.
+\end{proof}
+
+\begin{lemma}[Uniform Disjointness Bound for $|S| \ge 5$]
+\label{lem:five_set}
+For every subset $S \subseteq [n]$ of cardinality $|S| \ge 5$,
+\begin{equation}
+\label{eq:N0_five}
+700\,N_0(S) \;\le\; 307\,Q, \qquad\text{i.e.,}\qquad N_0(S) \;\le\; \frac{307}{700}\,Q.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Choose any five elements $a_0 < a_1 < a_2 < a_3 < a_4$ of $S$, and let $S_5 = \{a_0, a_1, a_2, a_3, a_4\} \subseteq S$. For every triple $T = \{a_i, a_j, a_\ell\} \subseteq S_5$ ($0 \le i < j < \ell \le 4$), monotonicity of $N_0$ ($T \subseteq S \implies N_0(S) \le N_0(T)$) and Lemma~\ref{lem:triple} give
+\[
+N_0(S) \;\le\; N_0(T) \;\le\; N_{a_i a_j} + N_{a_i a_\ell} + N_{a_j a_\ell}.
+\]
+Summing this inequality over all $\binom{5}{3} = 10$ triples $T \subseteq S_5$, each of the $\binom{5}{2} = 10$ pairs $\{a_i, a_j\}$ ($0 \le i < j \le 4$) appears in exactly $3$ triples, so
+\begin{equation}
+\label{eq:ten_triples}
+10\,N_0(S) \;\le\; 3 \sum_{0 \le i < j \le 4} N_{a_i a_j}.
+\end{equation}
+Write $\Sigma_{10} := \sum_{0 \le i < j \le 4} N_{a_i a_j}$, and let $c_4$ and $c_7$ denote the counts of ratio-$4$ and ratio-$7$ pairs in $S_5$ as in Lemma~\ref{lem:mult_chain}. We prove that $840\,\Sigma_{10} \le 1228\,Q$ by splitting into three exhaustive cases:
+\begin{itemize}[leftmargin=1.6em,itemsep=3pt]
+  \item \emph{Subcase A ($c_4 = 4$).} By Lemma~\ref{lem:mult_chain}, $a_{i+1} = 4 a_i$ for $i = 0, 1, 2, 3$. The $4$ adjacent pairs $(a_i, a_{i+1})$ satisfy $840 N_{a_i a_{i+1}} \le 140 Q$ by Corollary~\ref{cor:pair_bounds}(1), while each of the $6$ non-adjacent pairs $(a_i, a_j)$ ($j \ge i + 2$) satisfies $a_j \ge 16 a_i$ and hence $840 N_{a_i a_j} \le 105 Q$ by Corollary~\ref{cor:pair_bounds}(4). Thus
+  \[
+  840\,\Sigma_{10} \;\le\; 4 \cdot 140 Q + 6 \cdot 105 Q \;=\; 1190 Q \;\le\; 1228 Q.
+  \]
+  \item \emph{Subcase B ($c_7 = 4$).} By Lemma~\ref{lem:mult_chain}, $a_{i+1} = 7 a_i$ for $i = 0, 1, 2, 3$. Then no pair has ratio $4$: the $4$ adjacent pairs satisfy $840 N_{a_i a_{i+1}} \le 120 Q$ by Corollary~\ref{cor:pair_bounds}(2), and the $6$ non-adjacent pairs have ratio $7^{j-i} \ge 49 \notin \{4, 7\}$, so they satisfy $840 N_{a_i a_j} \le 112 Q$ by Corollary~\ref{cor:pair_bounds}(3). Thus
+  \[
+  840\,\Sigma_{10} \;\le\; 4 \cdot 120 Q + 6 \cdot 112 Q \;=\; 1152 Q \;\le\; 1228 Q.
+  \]
+  \item \emph{Subcase C ($c_4 \le 3$ and $c_7 \le 3$).} Summing~\eqref{eq:pair_840} over all $10$ pairs directly yields
+  \[
+  840\,\Sigma_{10} \;\le\; (10 \cdot 112 + 28 c_4 + 8 c_7)\,Q \;\le\; (1120 + 84 + 24)\,Q \;=\; 1228 Q.
+  \]
+\end{itemize}
+Combining $840\,\Sigma_{10} \le 1228 Q$ with~\eqref{eq:ten_triples} gives $8400\,N_0(S) \le 3 \cdot 1228\,Q = 3684\,Q$, and dividing by $12$ yields $700\,N_0(S) \le 307\,Q$.
+\end{proof}
+
+We now verify the universal lower bound $M(S) \ge -310 Q$ across all seven cardinality regimes.
+
+\begin{theorem}[Universal Dual Weight Lower Bound; \code{weightM\_ge\_neg\_310\_Q}]
+\label{thm:weightM}
+For every integer $n \ge 0$ and every subset $S \subseteq [n]$,
+\begin{equation}
+\label{eq:weightM_bound}
+M(S) \;=\; (-1)^{|S|}\bigl(687 N_0(S) - 444 N_1(S)\bigr) \;\ge\; -310\,Q.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write $k = |S|$ and abbreviate $N_j = N_j(S)$. We treat all seven regimes of $k$ in turn.
+
+\medskip
+\noindent\textbf{Regime 1: $k = 0$.}
+Here $S = \emptyset$, so $N_0 = Q$ and $N_1 = 0$, giving $M(\emptyset) = 687 Q \ge -310 Q$.
+
+\medskip
+\noindent\textbf{Regime 2: $k = 1$.}
+By Lemma~\ref{lem:marginal}, $N_0 + N_1 = Q$ and $3 N_1 = Q$, so $N_1 = Q/3$ and $N_0 = 2Q/3$. Hence
+\[
+M(S) \;=\; -\bigl(687 N_0 - 444 N_1\bigr) \;=\; -\left(687 \cdot \frac{2}{3} - 444 \cdot \frac{1}{3}\right) Q \;=\; -(458 - 148)\,Q \;=\; -310 Q.
+\]
+(This regime is \emph{tight}.)
+
+\medskip
+\noindent\textbf{Regime 3: $k = 2$.}
+By Lemma~\ref{lem:marginal}, $N_1 + 2 N_2 = \frac{2}{3} Q$, so $N_1 \le \frac{2}{3} Q$. Since $N_0 \ge 0$,
+\[
+M(S) \;=\; 687 N_0 - 444 N_1 \;\ge\; -444 \cdot \frac{2}{3} Q \;=\; -296 Q \;>\; -310 Q.
+\]
+
+\medskip
+\noindent\textbf{Regime 4: $k = 3$.}
+Write $S = \{a_0, a_1, a_2\}$ with $1 \le a_0 < a_1 < a_2 \le n$. By Lemma~\ref{lem:marginal}, $N_0 + N_1 + N_2 + N_3 = Q$ and $N_1 + 2 N_2 + 3 N_3 = Q$; doubling the first identity and subtracting the second gives $2 N_0 + N_1 - N_3 = Q$, whence $N_1 = Q - 2 N_0 + N_3 \ge Q - 2 N_0$. Substituting into $-M(S) = 687 N_0 - 444 N_1$ yields
+\begin{equation}
+\label{eq:k3_step1}
+-M(S) \;\le\; 687 N_0 - 444(Q - 2 N_0) \;=\; 1575 N_0 - 444 Q.
+\end{equation}
+We claim that $24 N_0 \le 11 Q$. Indeed, by Lemma~\ref{lem:triple}, $N_0 \le N_{a_0 a_1} + N_{a_0 a_2} + N_{a_1 a_2}$. Consider whether $a_1 = 4 a_0$ and whether $a_2 = 4 a_1$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item If $a_1 = 4 a_0$ and $a_2 = 4 a_1$, then $a_2 = 16 a_0$, so Corollary~\ref{cor:pair_bounds}(1) and~(4) give
+  \[
+  N_0 \;\le\; \frac{1}{6} Q + \frac{1}{8} Q + \frac{1}{6} Q \;=\; \frac{11}{24} Q.
+  \]
+  \item If $a_1 = 4 a_0$ and $a_2 \ne 4 a_1$, then $a_2 > a_1 = 4 a_0$ forces $a_2 \ne 4 a_0$, so Corollary~\ref{cor:pair_bounds}(1) and~(2) give $N_0 \le \frac{1}{6} Q + \frac{1}{7} Q + \frac{1}{7} Q = \frac{19}{42} Q < \frac{11}{24} Q$.
+  \item If $a_1 \ne 4 a_0$ and $a_2 = 4 a_1$, then $a_2 = 4 a_1 > 4 a_0$ forces $a_2 \ne 4 a_0$, so again $N_0 \le \frac{1}{7} Q + \frac{1}{7} Q + \frac{1}{6} Q = \frac{19}{42} Q < \frac{11}{24} Q$.
+  \item If $a_1 \ne 4 a_0$ and $a_2 \ne 4 a_1$, then $N_0 \le \frac{1}{7} Q + \frac{1}{6} Q + \frac{1}{7} Q = \frac{19}{42} Q < \frac{11}{24} Q$.
+\end{itemize}
+In all four subcases $24 N_0 \le 11 Q$. Inserting this into~\eqref{eq:k3_step1} gives
+\[
+-M(S) \;\le\; \left(1575 \cdot \frac{11}{24} - 444\right) Q \;=\; \frac{6669}{24}\,Q \;=\; \frac{2223}{8}\,Q \;=\; 277.875\,Q \;<\; 310 Q.
+\]
+
+\medskip
+\noindent\textbf{Regime 5: $k = 4$.}
+By Lemma~\ref{lem:marginal}, $N_0 + N_1 + N_2 + N_3 + N_4 = Q$ and $3(N_1 + 2 N_2 + 3 N_3 + 4 N_4) = 4 Q$. Multiplying the first identity by $9$ and subtracting the second gives
+\[
+9 N_0 + 6 N_1 + 3 N_2 - 3 N_4 \;=\; 5 Q, \qquad\text{so}\qquad 3 N_0 + 2 N_1 - N_4 \;\le\; \frac{5}{3} Q
+\]
+(dropping $N_2 \ge 0$). By Corollary~\ref{cor:bohr_cover}(1), $2 N_4 \le N_0$, so multiplying $3 N_0 + 2 N_1 - N_4 \le \frac{5}{3} Q$ by $6$ and substituting $6 N_4 \le 3 N_0$ yields
+\begin{equation}
+\label{eq:k4_lin1}
+15 N_0 + 12 N_1 \;=\; 18 N_0 + 12 N_1 - 3 N_0 \;\le\; 18 N_0 + 12 N_1 - 6 N_4 \;\le\; 10 Q.
+\end{equation}
+By Corollary~\ref{cor:bohr_cover}(3), we also have $N_1 - 16 N_0 \le 0$. Forming the nonnegative integer dual combination with multipliers $(31, 72)$ gives
+\begin{equation}
+\label{eq:k4_dual}
+-M(S) \;=\; 444 N_1 - 687 N_0 \;=\; 31(15 N_0 + 12 N_1) + 72(N_1 - 16 N_0) \;\le\; 31 \cdot 10 Q + 0 \;=\; 310 Q.
+\end{equation}
+(This regime is \emph{tight} at the cell-LP vertex analyzed in Section~\ref{sec:barriers}.)
+
+\medskip
+\noindent\textbf{Regime 6: Odd $k \ge 5$.}
+Since $k$ is odd and $N_1 \ge 0$, Lemma~\ref{lem:five_set} gives $700 N_0 \le 307 Q$, and therefore
+\[
+-M(S) \;=\; 687 N_0 - 444 N_1 \;\le\; 687 N_0 \;\le\; \frac{687 \cdot 307}{700}\,Q \;=\; \frac{210909}{700}\,Q \;\approx\; 301.299\,Q \;<\; 310 Q.
+\]
+
+\medskip
+\noindent\textbf{Regime 7: Even $k \ge 6$.}
+For every $j \in \{0, 1, \dots, k\}$, the pointwise identity
+\[
+(k - 2)\,\ind_{j = 0} + (k - 3)\,\ind_{j = 1} + j \;\le\; (k - 2) + \ind_{j = k - 1} + 2\,\ind_{j = k}
+\]
+holds with equality for $j \in \{0, 1, k - 2, k - 1, k\}$ and strict inequality for $2 \le j \le k - 3$ (since $j \le k - 2$). Summing over $r \in \{0, \dots, Q - 1\}$ yields
+\[
+(k - 2) N_0 + (k - 3) N_1 + \sum_{r=0}^{Q-1} |S \cap T_r| \;\le\; (k - 2) Q + N_{k-1} + 2 N_k.
+\]
+Multiplying by $3$ and substituting $3 \sum_{r=0}^{Q-1} |S \cap T_r| = k Q$ (Lemma~\ref{lem:marginal}), $N_{k-1} \le k N_0$ (Corollary~\ref{cor:bohr_cover}(2)), and $2 N_k \le N_0$ (Corollary~\ref{cor:bohr_cover}(1)), we obtain
+\[
+3(k - 2) N_0 + 3(k - 3) N_1 + k Q \;\le\; 3(k - 2) Q + 3k N_0 + 3 N_0.
+\]
+Rearranging cancels $3k N_0$ and $k Q$, leaving
+\[
+3(k - 3) N_1 \;\le\; 2(k - 3) Q + 9 N_0.
+\]
+Because $k \ge 6$, we have $k - 3 \ge 3$, so $9 N_0 \le 3(k - 3) N_0$, and dividing by $k - 3 > 0$ yields $3 N_1 \le 2 Q + 3 N_0$, i.e., $3(N_1 - N_0) \le 2 Q$. Since $k$ is even and $N_0 \ge 0$,
+\[
+-M(S) \;=\; 444 N_1 - 687 N_0 \;=\; 444(N_1 - N_0) - 243 N_0 \;\le\; 444 \cdot \frac{2}{3} Q \;=\; 296 Q \;<\; 310 Q.
+\]
+All seven regimes satisfy $M(S) \ge -310 Q$, completing the proof.
+\end{proof}
+
+Table~\ref{tab:regimes} summarizes the proved lower bounds and exact positive slacks across all seven regimes of Theorem~\ref{thm:weightM}. Only $k = 1$ and $k = 4$ are tight; every other cardinality regime has explicit positive slack above $-1$.
+
+\begin{table}[t]
+\centering
+\caption{Summary of all seven cardinality regimes in Theorem~\ref{thm:weightM}, reporting the proved lower bound on the normalized dual weight $M(S)/(310 Q)$ and exact slack above $-1$. Only $k = 1$ and $k = 4$ are tight.}
+\label{tab:regimes}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}c >{\raggedright\arraybackslash}X c c c c@{}}
+\toprule
+$k = |S|$ & Key Ingredients & Lower Bound & Decimal & Slack above $-1$ & Status \\
+\midrule
+$0$ & $N_0 = Q$, $N_1 = 0$ & $+687/310$ & $+2.216129$ & $+997/310$ & Slack \\[2pt]
+$1$ & $N_0 = \frac{2}{3}Q$, $N_1 = \frac{1}{3}Q$ & $-1$ & $-1.000000$ & $0$ & \textbf{Tight} \\[2pt]
+$2$ & $N_1 \le \frac{2}{3}Q$ & $-148/155$ & $-0.954839$ & $+7/155$ & Slack \\[2pt]
+$3$ & $N_1 \ge Q - 2N_0$, $24N_0 \le 11Q$ & $-2223/2480$ & $-0.896371$ & $+257/2480$ & Slack \\[2pt]
+$4$ & $15N_0 + 12N_1 \le 10Q$, $N_1 \le 16N_0$ & $-1$ & $-1.000000$ & $0$ & \textbf{Tight} \\[2pt]
+Odd $k \ge 5$ & $5$-subset triples, $700N_0 \le 307Q$ & $-210909/217000$ & $-0.971931$ & $+6091/217000$ & Slack \\[2pt]
+Even $k \ge 6$ & $2N_k \le N_0$, $N_{k-1} \le kN_0 \Rightarrow 3(N_1-N_0) \le 2Q$ & $-148/155$ & $-0.954839$ & $+7/155$ & Slack \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Combine Theorem~\ref{thm:weightM} with Proposition~\ref{prop:lp_bound}(2) to obtain $997\,|\F| \le 310 \cdot 2^n$ for every $n \ge 0$ and every sum-intersecting family $\F \subseteq 2^{[n]}$. Moreover, $25 \cdot 310 = 7750 < 7976 = 8 \cdot 997$ gives $\frac{8}{25} - \frac{310}{997} = \frac{226}{24925} > 0$, and if $|\F| > 0$, then
+\[
+997 \cdot (25\,|\F|) \;=\; 25\cdot (997\,|\F|) \;\le\; 25\cdot 310 \cdot 2^n \;<\; 8 \cdot 997 \cdot 2^n \;=\; 997 \cdot (8\cdot 2^n),
+\]
+so cancelling $997 > 0$ yields $25\,|\F| < 8 \cdot 2^n$.
+\end{proof}
+
+\section{Standalone Lean~4.36.0 Formalization}
+\label{sec:lean}
+
+Because the proof of Theorem~\ref{thm:main} is completely finite and operates solely over natural numbers and integers, we have formalized the entire argument end-to-end in standalone Lean~4.36.0~\cite{demoura2021lean4} in the single file \code{SumIntersectingBounds.lean}. Key structural and trust-boundary properties of this formalization are:
+
+\begin{itemize}[leftmargin=1.8em,itemsep=3pt]
+  \item \textbf{Scale and zero dependencies:} The file comprises $3{,}888$ lines of Lean~4 code containing $102$ theorems and lemmas and $37$ definitions and abbreviations, with \emph{zero} \code{import} statements (pure \code{Init}-only; zero Mathlib dependency) and zero external lookup tables.
+  \item \textbf{Strict kernel hygiene:} Outside comments, there are zero occurrences of \code{sorry}, \code{admit}, \code{axiom}, \code{native\_decide}, \code{unsafe}, \code{implemented\_by}, \code{extern}, or \code{partial}. Every combinatorial statement, finite-torus construction, Walsh--Hadamard identity, and case inequality is checked directly by the Lean~4.36.0 kernel (compiling in $\approx 9.25$\,s under \code{lean -DwarningAsError=true} with zero warnings).
+  \item \textbf{Verbatim definition alignment:} Subsets of $[n]$ are encoded as \code{Subset n := Fin n -> Bool} via the exact bijection $i \mapsto i.\mathrm{val} + 1 \in \{1, \dots, n\}$, families as \code{Family n := Subset n -> Bool}, and the sum-intersecting predicate as
+  \begin{quote}\small\ttfamily
+  def HasSumInInter \{n : Nat\} (A B : Subset n) : Prop :=\\
+  \hspace*{1.2em}$\exists$ i j k : Fin n, A i = true $\land$ B i = true $\land$ A j = true $\land$ B j = true $\land$\\
+  \hspace*{2.4em}A k = true $\land$ B k = true $\land$ (i.val + 1) + (j.val + 1) = (k.val + 1)\\[3pt]
+  def IsSumIntersecting \{n : Nat\} (F : Family n) : Prop :=\\
+  \hspace*{1.2em}$\forall$ A B : Subset n, F A = true $\to$ F B = true $\to$ HasSumInInter A B
+  \end{quote}
+  which matches Definition~\ref{def:sum_intersecting} verbatim (allowing both $i = j$ and $A = B$, and valid for all $n \in \N$ including $n = 0$). Exact family cardinality \code{famCard F := ((allSubsets n).filter F).length} is formally proved to enumerate $\{A : F(A) = \mathrm{true}\}$ without omission or duplication via \code{mem\_allSubsets}, \code{allSubsets\_nodup}, and \code{allSubsets\_length}.
+\end{itemize}
+
+Table~\ref{tab:lean} maps the eleven \code{\#print axioms}-audited declarations in \code{SumIntersectingBounds.lean} to the results proved in Sections~\ref{sec:intro}--\ref{sec:seven_regimes}. All eleven depend strictly on the standard Lean axioms (\code{[propext, Quot.sound]} for \code{walsh\_parseval} and \code{[propext, Classical.choice, Quot.sound]} for the remaining ten), leaving zero external trust gaps between the formal proof and Theorem~\ref{thm:main}.
+
+\begin{table}[t]
+\centering
+\caption{All eleven \code{\#print axioms}-verified theorems in \code{SumIntersectingBounds.lean} (Lean~4.36.0, $3{,}888$ lines, $102$ theorems/lemmas, zero imports, zero \code{sorry}, zero \code{native\_decide}). Axiom set $\mathsf{A}_0$ denotes \code{[propext, Quot.sound]} and $\mathsf{A}_1$ denotes \code{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}X c @{}}
+\toprule
+\textbf{Lean Theorem Name} & \textbf{Paper Result \& Statement} & \textbf{Axioms} \\
+\midrule
+\code{torusSet\_isSumFree} & Lemma~\ref{lem:sumfree}: every discrete torus set $T_r$ is sum-free. & $\mathsf{A}_1$ \\[2pt]
+\code{three\_mul\_sum\_interCard} & Lemma~\ref{lem:marginal}: $3\sum_{r<Q} |S \cap T_r| = |S|\cdot Q$. & $\mathsf{A}_1$ \\[2pt]
+\code{two\_mul\_Nk\_le\_N0} & Corollary~\ref{cor:bohr_cover}(1): $2 N_k(S) \le N_0(S)$ for $|S| = k \ge 1$. & $\mathsf{A}_1$ \\[2pt]
+\code{Nk\_sub\_one\_le\_k\_mul\_N0} & Corollary~\ref{cor:bohr_cover}(2): $N_{k-1}(S) \le k N_0(S)$ for $|S| = k \ge 1$. & $\mathsf{A}_1$ \\[2pt]
+\code{N1\_le\_16\_mul\_N0\_of\_card\_four} & Corollary~\ref{cor:bohr_cover}(3): $N_1(S) \le 16 N_0(S)$ for $|S| = 4$. & $\mathsf{A}_1$ \\[2pt]
+\code{nine\_mul\_pairCount\_eq} & Theorem~\ref{thm:shakan}: $9 a b\,N_{xy} = Q(ab + 2\chi_3(ab))$. & $\mathsf{A}_1$ \\[2pt]
+\code{weightM\_ge\_neg\_310\_Q} & Theorem~\ref{thm:weightM}: $M(S) \ge -310 Q$ for all $S \subseteq [n]$ (all $7$ regimes). & $\mathsf{A}_1$ \\[2pt]
+\code{walsh\_parseval} & Equation~\eqref{eq:parseval}: $\sum_{S \subseteq [n]} \widehat{f}(S)^2 = 2^n |\F|$. & $\mathsf{A}_0$ \\[2pt]
+\code{sum\_fhat\_sq\_weightM\_eq\_zero} & Proposition~\ref{prop:lp_bound}(1): $\sum_S \widehat{f}(S)^2 M(S) = 0$ for sum-intersecting $\F$. & $\mathsf{A}_1$ \\[2pt]
+\code{sum\_intersecting\_bound} & Theorem~\ref{thm:main}: $997\,|\F| \le 310 \cdot 2^n$ for all $n \in \N$. & $\mathsf{A}_1$ \\[2pt]
+\code{sum\_intersecting\_strictly\_beats\_berger\_mani} & Theorem~\ref{thm:main}: $997|\F| \le 310\cdot 2^n \land 25\cdot 310 < 8\cdot 997 \land (|\F|>0 \to 25|\F| < 8\cdot 2^n)$. & $\mathsf{A}_1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Concluding Remarks: Barriers to Further Improvement}
+\label{sec:barriers}
+
+Why does the proof of Theorem~\ref{thm:main} stop precisely at $\frac{310}{997}$, and what structural obstruction governs further improvement within this framework? In this concluding section we identify the exact saddle point of the one-parameter $(N_0, N_1)$ cell-LP relaxation and show, via a short elementary algebraic proof, why one-state Bellman level-$1$ Fourier inequalities cannot cross it.
+
+\subsection{The \texorpdfstring{$480/997$}{480/997} Level-\texorpdfstring{$1$}{1} Fourier Saddle of the One-Parameter Cell-LP Relaxation}
+\label{subsec:saddle}
+
+For a nonempty family $\F \subseteq 2^{[n]}$ with indicator function $f = \ind_\F : \{0,1\}^n \to \{0, 1\}$, let $\mu := \E[f] = |\F|/2^n \in (0, 1]$ denote its density, and write its standard normalized Walsh--Fourier coefficients as
+\[
+\tilde{f}(S) \;:=\; \frac{1}{2^n}\sum_{A \subseteq [n]} f(A)(-1)^{|S \cap A|} \;=\; 2^{-n}\,\widehat{f}(S) \qquad (S \subseteq [n]),
+\]
+so that $\tilde{f}(\emptyset) = \mu$ and Parseval's identity reads $\sum_{S \subseteq [n]} \tilde{f}(S)^2 = \mu$. Define the \emph{normalized level-$1$ Fourier weight} of $\F$ by
+\begin{equation}
+\label{eq:W1_def}
+W_1(\F) \;:=\; \frac{1}{\mu}\sum_{|S| = 1} \tilde{f}(S)^2 \;\in\; [0,\; 1 - \mu].
+\end{equation}
+
+Consider the one-parameter family of two-term dual weights parameterized by the ratio $r := -C_1/C_0 > 0$: normalizing by $C_0 Q$ and writing $p_j(S) := N_j(S)/Q$, set
+\[
+m(S; r) \;:=\; (-1)^{|S|}\bigl(p_0(S) - r\,p_1(S)\bigr).
+\]
+By Proposition~\ref{prop:lp_bound}(1) (whose vanishing argument depends only on the support of $w_{T_r}$, not on $(C_0, C_1)$), every sum-intersecting family $\F$ satisfies
+\begin{equation}
+\label{eq:norm_parseval_r}
+0 \;=\; \sum_{S \subseteq [n]} \tilde{f}(S)^2\,m(S; r) \;=\; \mu^2 + m_1(r)\sum_{|S|=1} \tilde{f}(S)^2 + \sum_{|S| \ge 2} \tilde{f}(S)^2\,m(S; r),
+\end{equation}
+where for every singleton $|S| = 1$ we have the exact identity
+\[
+m_1(r) \;=\; -\frac{2}{3} + \frac{r}{3}.
+\]
+
+At cardinality $k = 4$, relaxing the distribution $p = (p_0, p_1, p_2, p_3, p_4)$ to the discrete Bohr cell-LP polytope from Lemma~\ref{lem:marginal} and Corollary~\ref{cor:bohr_cover},
+\[
+\mathcal{P}_4 \;:=\; \left\{p \in \R_{\ge 0}^5 : \sum_{j=0}^4 p_j = 1,\; \sum_{j=0}^4 j\,p_j = \frac{4}{3},\; 2p_4 \le p_0,\; p_3 \le 4p_0,\; p_1 \le 16 p_0\right\},
+\]
+gives $15 p_0 + 12 p_1 \le 10$ as in~\eqref{eq:k4_lin1}. For every $r > \frac{1}{16}$, the nonnegative multipliers $\alpha(r) = \frac{16r - 1}{207} > 0$ and $\beta(r) = \frac{15r + 12}{207} > 0$ satisfy
+\[
+r p_1 - p_0 \;=\; \alpha(r)(15 p_0 + 12 p_1) + \beta(r)(p_1 - 16 p_0) \;\le\; 10\,\alpha(r) \;=\; \frac{160 r - 10}{207},
+\]
+with equality uniquely attained at the feasible vertex
+\[
+p_v \;=\; \left(\frac{10}{207},\; \frac{160}{207},\; 0,\; \frac{32}{207},\; \frac{5}{207}\right) \;\in\; \mathcal{P}_4
+\]
+(for which $2p_4 = p_0$, $p_1 = 16 p_0$, $p_2 = 0$, and $p_3 = \frac{32}{207} < \frac{40}{207} = 4 p_0$). Thus the exact minimum of $p_0 - r p_1$ over $\mathcal{P}_4$ for all $r > \frac{1}{16}$ is
+\[
+m_4(r) \;:=\; \frac{10 - 160 r}{207}.
+\]
+Equating $m_1(r^*) = m_4(r^*)$ pins the unique optimal parameter of Theorem~\ref{thm:main}:
+\[
+r^* \;=\; \frac{148}{229} \;=\; \frac{444}{687}, \qquad m^* \;=\; m_1(r^*) \;=\; m_4(r^*) \;=\; -\frac{310}{687}, \qquad \frac{1}{1 - 1/m^*} \;=\; \frac{310}{997}.
+\]
+
+Because all cardinality regimes $k \notin \{1, 4\}$ enjoy strict slack at $r^*$ (Table~\ref{tab:regimes}), there exists an open neighborhood $(r^* - \delta, r^* + \delta)$ on which $m(S; r) \ge m_4(r)$ for every $|S| \ge 2$. Substituting this lower bound into~\eqref{eq:norm_parseval_r} and dividing by $\mu > 0$ shows that every sum-intersecting family $\F$ of density $\mu$ must satisfy
+\begin{equation}
+\label{eq:saddle_ineq}
+0 \;\ge\; F_\mu(r; W_1(\F)) \;:=\; \mu + m_1(r)\,W_1(\F) + m_4(r)\bigl(1 - \mu - W_1(\F)\bigr) \qquad (|r - r^*| < \delta).
+\end{equation}
+At the boundary density $\mu^* = \frac{310}{997}$, we have $F_{\mu^*}(r^*; W_1) = 0$ identically in $W_1$, while the derivative in $r$ is
+\begin{equation}
+\label{eq:saddle_deriv}
+\frac{\partial F_{\mu^*}}{\partial r}(r^*; W_1) \;=\; \frac{1}{3} W_1 - \frac{160}{207}\left(1 - \frac{310}{997} - W_1\right) \;=\; \frac{229}{207}\left(W_1 - \frac{480}{997}\right),
+\end{equation}
+where $\frac{480}{997} = \frac{160}{229}\cdot\frac{687}{997} \approx 0.481444$. Since $\partial_\mu F_\mu(r; W_1) = 1 - m_4(r) > 0$, equation~\eqref{eq:saddle_deriv} exposes a \emph{two-sided saddle} at $W_1 = \frac{480}{997}$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item Perturbing to $r = r^* + \varepsilon$ makes $F_{\mu^*}(r^* + \varepsilon; W_1) > 0$ whenever $W_1 > \frac{480}{997}$, contradicting~\eqref{eq:saddle_ineq} and ruling out families with $\mu \ge \frac{310}{997}$ and $W_1(\F) > \frac{480}{997}$.
+  \item Perturbing to $r = r^* - \varepsilon$ makes $F_{\mu^*}(r^* - \varepsilon; W_1) > 0$ whenever $W_1 < \frac{480}{997}$, contradicting~\eqref{eq:saddle_ineq} and ruling out families with $\mu \ge \frac{310}{997}$ and $W_1(\F) < \frac{480}{997}$.
+\end{itemize}
+Consequently, within the one-parameter $(N_0, N_1)$ family under the $k = 4$ cell-LP relaxation $\mathcal{P}_4$, a \emph{continuous universal upper bound} $W_1(\F) \le U(\mu)$ yields a strict improvement over $\mu \le \frac{310}{997}$ (by shifting $r$ slightly below $r^*$) if and only if $U\!\left(\frac{310}{997}\right) < \frac{480}{997}$. We emphasize the exact scope of this barrier: it governs the one-parameter $(N_0, N_1)$ relaxation over $\mathcal{P}_4$, and can in principle be bypassed either by tightening the true $k = 4$ torus distribution beyond $\mathcal{P}_4$ or by incorporating higher-intersection terms $N_j$ ($j \ge 2$).
+
+\subsection{Sharp \texorpdfstring{$c = 3/4$}{c = 3/4} One-State Bellman Inequality and Elementary Proof}
+\label{subsec:bellman}
+
+Bounding the level-$1$ Fourier weight $\sum_{|S|=1} \tilde{f}(S)^2$ of a Boolean function $f : \{0, 1\}^n \to \{0, 1\}$ in terms of its density $\mu = \E[f]$ is a classic topic in Boolean analysis~\cite{kahn1988influence,chang2002polynomial,friedgut2002boolean,odonnell2014analysis}. At $\mu = \frac{310}{997}$, however, Chang's inequality~\cite{chang2002polynomial} gives $W_1(\F) \le 2\mu\ln(1/\mu) \approx 0.72645$, which is weaker than the trivial Parseval bound $W_1(\F) \le 1 - \mu \approx 0.68907$. A natural way to obtain sharper closed-form bounds by induction on $n$ is \emph{one-state Minkowski Bellman induction}: splitting $f : \{0, 1\}^n \to \{0, 1\}$ along its $n$-th coordinate into subfunctions $f_0, f_1 : \{0, 1\}^{n-1} \to \{0, 1\}$ of densities $u = \E[f_0]$ and $v = \E[f_1]$ (so $\mu = \frac{u+v}{2}$), we have $\tilde{f}(\{n\}) = \frac{u - v}{2}$ and $\tilde{f}(\{i\}) = \frac{\tilde{f}_0(\{i\}) + \tilde{f}_1(\{i\})}{2}$ for $1 \le i \le n - 1$. Applying the triangle inequality in $\ell^2(\{1, \dots, n - 1\})$ yields
+\begin{equation}
+\label{eq:bellman_step}
+\sum_{|S| = 1} \tilde{f}(S)^2 \;\le\; \frac{(u - v)^2}{4} + \frac{1}{4}\left(\sqrt{\sum_{|S|=1} \tilde{f}_0(S)^2} + \sqrt{\sum_{|S|=1} \tilde{f}_1(S)^2}\right)^2.
+\end{equation}
+Hence any nonnegative function $\psi : [0, 1] \to \R_{\ge 0}$ satisfying $\psi(0) = \psi(1) = 0$ and the Bellman super-solution inequality
+\begin{equation}
+\label{eq:bellman_super}
+\frac{(u - v)^2 + \bigl(\sqrt{\psi(u)} + \sqrt{\psi(v)}\bigr)^2}{4} \;\le\; \psi\!\left(\frac{u + v}{2}\right) \qquad (\forall u, v \in [0, 1])
+\end{equation}
+automatically satisfies $\sum_{|S|=1} \tilde{f}(S)^2 \le \psi(\mu)$ for every Boolean function $f : \{0, 1\}^n \to \{0, 1\}$ by induction on $n$.
+
+\begin{proposition}[Sharp One-State Bellman Quartic Bound]
+\label{prop:bellman}
+For every $n \ge 0$ and every Boolean function $f : \{0, 1\}^n \to \{0, 1\}$ with density $\mu = \E[f]$,
+\begin{equation}
+\label{eq:bellman_c34}
+\sum_{|S| = 1} \tilde{f}(S)^2 \;\le\; \psi_2(\mu) \;:=\; \mu(1 - \mu)\!\left(1 - \frac{3}{4}(1 - 2\mu)^2\right).
+\end{equation}
+Moreover, within the one-parameter quartic family $\psi_{2,c}(\mu) := \mu(1 - \mu)\bigl(1 - c(1 - 2\mu)^2\bigr)$, the constant $c = \frac{3}{4}$ is the exact maximum for which the one-state Minkowski Bellman super-solution inequality~\eqref{eq:bellman_super} holds on $[0, 1]^2$.
+\end{proposition}
+
+\begin{proof}
+Because $\psi_2(0) = \psi_2(1) = 0$, the base case $n = 0$ holds with equality, and by~\eqref{eq:bellman_step} it suffices to verify~\eqref{eq:bellman_super} for $\psi = \psi_2$. Squaring~\eqref{eq:bellman_super} after isolating $2\sqrt{\psi_2(u)\psi_2(v)}$ shows that~\eqref{eq:bellman_super} is equivalent to the pair of polynomial inequalities
+\[
+A(u, v) \;:=\; 4\psi_2\!\left(\frac{u+v}{2}\right) - (u - v)^2 - \psi_2(u) - \psi_2(v) \;\ge\; 0 \qquad\text{and}\qquad A(u, v)^2 - 4\psi_2(u)\psi_2(v) \;\ge\; 0
+\]
+for all $u, v \in [0, 1]$. Change variables to $s := u + v - 1 = 2\mu - 1$ and $d := u - v$, so that $u = \frac{1 + s + d}{2}$, $v = \frac{1 + s - d}{2}$, and $|s| + |d| \le 1$; write $x := s^2 \in [0, 1]$ and $y := d^2 \in [0, (1 - |s|)^2]$. Direct polynomial expansion yields the following two exact identities:
+\begin{align}
+8 A(s, d) &\;=\; (1 - s^2)(4 - 3 s^2) - d^2(1 + 18 s^2 + 3 d^2), \label{eq:A_exact} \\
+16\bigl(A(s, d)^2 - 4\psi_2(u)\psi_2(v)\bigr) &\;=\; d^2\,q_x(y), \label{eq:D_exact}
+\end{align}
+where
+\[
+q_x(y) \;:=\; (3 - 2x)(3x - 2)^2 + 3y(21 x^2 + 3x - 8) + 12 y^2 (3x + 1).
+\]
+
+To prove $A \ge 0$, note from~\eqref{eq:A_exact} that $8 A(s, d)$ is strictly decreasing in $d^2$. For fixed $a := |s| \in [0, 1]$, its minimum over $|d| \le 1 - a$ occurs at $|d| = 1 - a$, where
+\[
+8 A(a, 1 - a) \;=\; 2 a(1 - a)\bigl(9 a^2 - 15 a + 7\bigr) \;\ge\; 0,
+\]
+since the quadratic $9 a^2 - 15 a + 7$ has negative discriminant $15^2 - 4\cdot 9\cdot 7 = -27 < 0$.
+
+To prove $q_x(y) \ge 0$ for all $x \in [0, 1]$ and $y \ge 0$, view $q_x(y)$ as a quadratic in $y$ with positive leading coefficient $12(3x + 1) > 0$. Its discriminant with respect to $y$ factors identically as
+\[
+\Delta_y(x) \;=\; 9(21 x^2 + 3x - 8)^2 - 48(3x + 1)(3 - 2x)(3x - 2)^2 \;=\; 3x(9x - 1)^2(27x - 16).
+\]
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item If $0 \le x \le \frac{16}{27}$, then $\Delta_y(x) \le 0$, so $q_x(y) \ge 0$ for all $y \in \R$.
+  \item If $\frac{16}{27} < x \le 1$, then $21 x^2 + 3x - 8 > 21\left(\frac{16}{27}\right)^2 + 3\left(\frac{16}{27}\right) - 8 = \frac{280}{243} > 0$, so all three coefficients of $q_x(y)$ are nonnegative and hence $q_x(y) \ge 0$ for all $y \ge 0$.
+\end{itemize}
+This completes the proof of~\eqref{eq:bellman_c34}.
+
+Finally, to establish sharpness of $c = \frac{3}{4}$ within the one-state Bellman ansatz, expand $A_c(s, d)^2 - 4\psi_{2,c}(u)\psi_{2,c}(v)$ in powers of $d^2$. The coefficient of $d^2$ is
+\[
+B_{d^2}(x; c) \;=\; -2c^2 x^3 + (3c^2 + 2c)x^2 + (1 - 5c)x + c.
+\]
+At $c = \frac{3}{4}$, this reduces to $B_{d^2}(x; 3/4) = \frac{1}{16}(3 - 2x)(3x - 2)^2$, which vanishes to second order at $x = \frac{2}{3}$. Differentiating with respect to $c$ at $(x, c) = \left(\frac{2}{3}, \frac{3}{4}\right)$ gives
+\[
+\left.\frac{\partial B_{d^2}}{\partial c}\right|_{(x, c) = (2/3, 3/4)} \;=\; -4 c x^3 + (6c + 2)x^2 - 5x + 1 \;\Big|_{(2/3, 3/4)} \;=\; -\frac{1}{3} \;<\; 0.
+\]
+Hence for every $c > \frac{3}{4}$, we have $B_{d^2}(2/3; c) < 0$, so taking $s = \sqrt{2/3}$ and sufficiently small $d > 0$ violates $A_c^2 \ge 4\psi_{2,c}(u)\psi_{2,c}(v)$.
+\end{proof}
+
+As an independent machine check, the companion script \code{verify\_wave\_companion.py} also certifies~\eqref{eq:bellman_super} at $c = 3/4$ (\code{unsat}) and produces an explicit counterexample at $c = 0.76$ (\code{sat}) in the Z3 \code{QF\_NRA} solver~\cite{demoura2008z3}.
+
+\begin{remark}[Scope of $c = 3/4$ and Comparison at $\mu = \frac{310}{997}$]
+\label{rem:bellman_scope}
+Proposition~\ref{prop:bellman} establishes sharpness of $c = \frac{3}{4}$ strictly for the \emph{one-state Minkowski Bellman super-solution ansatz} $\psi_{2,c}$, \emph{not} across all Boolean functions $f : \{0, 1\}^n \to \{0, 1\}$. For instance, testing the conjunctions $\mathrm{AND}_k$ ($k \ge 1$) yields only the upper bound $c \le 0.9543$ (at $k = 5$), and an exhaustive check over all $65{,}536$ Boolean functions on $\{0, 1\}^4$ gives $\sum_{|S|=1} \tilde{f}(S)^2 / \psi_2(\mu) \le \frac{13312}{15939} \approx 0.8352$ for $\mu \ne \frac{1}{2}$.
+
+Table~\ref{tab:w1_compare} compares the resulting normalized bounds on $W_1(\F)$ at $\mu = \frac{310}{997}$. While Proposition~\ref{prop:bellman} yields $0.61517$---strictly improving both Parseval ($0.68907$) and Chang ($0.72645$)---it remains above the $\frac{480}{997} \approx 0.48144$ saddle threshold. In fact, iterating the exact one-state Bellman operator $T_{m+1}(\mu) = \max_{u+v=2\mu} \frac{1}{4}\bigl[(u-v)^2 + (\sqrt{T_m(u)} + \sqrt{T_m(v)})^2\bigr]$ from $T_0 \equiv 0$ on a $1024$-point grid converges to a least fixed point with $T_{\mathrm{least}}(\mu)/\mu \approx 0.52973 > \frac{480}{997}$ at $\mu \approx \frac{310}{997}$. By contrast, lexicographic Boolean subsets of $\{0, 1\}^n$ of density $\mu \approx \frac{310}{997}$ achieve $W_1(\F) \approx 0.44982 < \frac{480}{997}$. Thus \emph{no} one-state Minkowski Bellman super-solution can cross the $\frac{480}{997}$ saddle, whereas proving the conjectured lexicographic optimality for $W_1$---or tightening the $k = 4$ torus bound or adding higher-order terms $N_j$ ($j \ge 2$)---would immediately push the upper bound strictly below $\frac{310}{997}\cdot 2^n$.
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of normalized level-$1$ Fourier weight values $W_1(\F) = \frac{1}{\mu}\sum_{|S|=1} \tilde{f}(S)^2$ at $\mu = \frac{310}{997} \approx 0.310933$ relative to the exact cell-LP saddle threshold $\frac{480}{997} \approx 0.481444$.}
+\label{tab:w1_compare}
+\small
+\begin{tabular}{@{}l c c@{}}
+\toprule
+Quantity / Bound at $\mu = \frac{310}{997}$ & Value & Relation to $\frac{480}{997}$ \\
+\midrule
+Chang's inequality $2\mu\ln(1/\mu)$~\cite{chang2002polynomial} & $0.72645$ & above saddle \\
+Parseval bound $1 - \mu$ & $0.68907$ & above saddle \\
+Proposition~\ref{prop:bellman} ($c = 3/4$ Bellman bound) & $0.61517$ & above saddle \\
+Exact $1$-state Bellman least fixed point ($1024$-grid DP) & $\approx 0.52973$ & above saddle \\
+\midrule
+\textbf{One-parameter $(N_0, N_1)$ cell-LP saddle $\frac{480}{997}$} & $\mathbf{0.48144}$ & \textbf{threshold} \\
+\midrule
+Lexicographic Boolean set at $\mu \approx \frac{310}{997}$ & $\approx 0.44982$ & below saddle \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Reproducibility and AI-Assistance Disclosure}
+\label{sec:disclosure}
+
+\paragraph{Code and Verification Artifacts.}
+All verification artifacts---the standalone Lean~4.36.0 proof \code{SumIntersectingBounds.lean}, the zero-dependency Python cross-verifier \code{verify.py}, and the companion checker \code{verify\_wave\_companion.py}---are archived at \url{https://github.com/jrobert1430-cyber/sum-intersecting-bounds}. The Lean file compiles in under $10$\,s with zero external libraries via
+\begin{quote}\small\ttfamily
+ELAN\_TOOLCHAIN=leanprover/lean4:v4.36.0 lean -DwarningAsError=true \textbackslash\\
+\hspace*{1.5em}SumIntersectingBounds.lean
+\end{quote}
+and \code{python3 verify.py} completes all five independent verification passes in under $10$\,s.
+
+\paragraph{AI-Assistance Disclosure.}
+In developing the dual-weight optimization, discrete Bohr discretization, Lean~4.36.0 formalization, verification scripts, and manuscript exposition, the author used custom locally trained reasoning models and automated verification harnesses alongside general-purpose large language model assistants (Gemini and Claude) for proof engineering, literature cross-checking, and manuscript editing. Every combinatorial definition, algebraic inequality, and theorem in this manuscript is independently verified either by the standalone Lean~4.36.0 kernel (with zero \code{sorry}, zero \code{native\_decide}, and standard axioms only) or by exact symbolic arithmetic; no language model or external service is required to verify any proof.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}
